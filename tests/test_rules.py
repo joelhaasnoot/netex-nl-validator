@@ -227,22 +227,24 @@ def test_older_profile_falls_back_to_the_oldest_bundle():
     assert report.declared_versions == ["9.2.4"]
 
 
-def test_netex_layer_shows_where_the_profile_is_not_a_subset():
-    # The NL profile is meant to be a subset of NeTEx, so a conforming delivery must be valid NeTEx.
-    # It is not: the profile adds a privateCodes container and renames TypeOfFuel to FuelType.
+def test_netex_layer_accepts_a_conforming_delivery():
+    # The NL profile is a subset of NeTEx 2.0, so a delivery that satisfies the profile must also
+    # satisfy the standard schema. (Against 1.1 it cannot: privateCodes and FuelType arrived in 2.0.)
     report = run(VALID_DRG, xsd="netex")
-    assert report.schemas == ["NeTEx 1.1"]
-    rejected = {m.split("'")[1] for m in (r.samples[0].message for r in report.results.values())
-                if m.startswith("Element '")}
-    assert {"privateCodes", "FuelType"} <= rejected, rejected
+    assert report.schemas == ["NeTEx 2.0"]
+    assert not report.errors, {k: v.samples[0].message for k, v in report.results.items()}
+
+
+def test_netex_layer_still_catches_real_breakage():
+    broken = VALID_DRG.replace("<ScheduledStopPointRef", "<NotAnElement/><ScheduledStopPointRef", 1)
+    report = run(broken, xsd="netex")
+    assert any(k.startswith("NeTEx 2.0") for k in report.results), sorted(report.results)
 
 
 def test_both_layers_are_reported_separately():
     report = run(VALID_DRG, xsd="both")
-    assert report.schemas == ["NeTEx 1.1", "profiel 9.4.0"]
-    # The profile schema accepts this delivery; the official NeTEx schema does not.
-    assert not any(k.startswith("profiel") for k in report.results)
-    assert any(k.startswith("NeTEx 1.1") for k in report.results)
+    assert report.schemas == ["NeTEx 2.0", "profiel 9.4.0"]
+    assert not report.errors   # the fixture satisfies the standard and the profile alike
 
 
 def test_reads_gzip_and_zip(tmp_path):

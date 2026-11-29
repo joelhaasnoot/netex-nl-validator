@@ -9,11 +9,12 @@ data owner and linking every finding back to the file it came from.
 
 It validates in two layers:
 
-1. **XML Schema**: by default the **official CEN NeTEx schema** (1.1, the version NL deliveries
-   declare in `PublicationDelivery/@version="ntx:1.1"`), because the NL profile is meant to be a
-   *subset* of NeTEx. The NL profile XSDs (9.3.0 and 9.4.0) are bundled too and selectable with
-   `--xsd profile` / `--xsd both`, which also shows where the profile schema is not actually a
-   subset. See `netex_nl_validator/schemas/SOURCES.txt`.
+1. **XML Schema**: by default the **official CEN NeTEx schema, version 2.0**, because the NL
+   profile is a subset of it. Deliveries declare `PublicationDelivery/@version="ntx:1.1"` and the
+   profile XSD fixes that value, but they follow 2.0 — `privateCodes` and `FuelType` exist only
+   from 2.0 on, and validating against 1.1 reports thousands of deviations per file that say
+   nothing about the data. The NL profile XSDs (9.3.0 and 9.4.0) are bundled too, selectable with
+   `--xsd profile` / `--xsd both`. See `netex_nl_validator/schemas/SOURCES.txt`.
 2. **Business rules**: all 151 numbered `q <Profile>.<Frame>.<Element>.<Letter>` rule ids across the
    DRG, FLEX and VEH specs (many are shared between profiles), plus the "… is verplicht"
    cardinalities from the bundled Schematron. That comes to 131 check functions, implemented
@@ -44,7 +45,7 @@ Useful options:
 | `-j N` | worker processes. The default is one per CPU, capped at 8 and at 2.5 GB of *available* memory per worker |
 | `--rule PREFIX` / `--skip PREFIX` | run only, or skip, rules by id prefix, e.g. `--rule DRG.TimetableFrame` or `--skip DRG.GML --skip XSD` |
 | `--xsd netex\|profile\|both\|none` | which schema to validate against (default `netex`, the official CEN schema) |
-| `--netex-version 1.1\|1.2`, `--netex-xsd PATH` | official schema version, or an external one |
+| `--netex-version 2.0`, `--netex-xsd PATH` | bundled official schema, or an external one |
 | `--profile-version 9.3.0\|9.4.0` | force the NL profile schema bundle instead of the declared one |
 | `--xsd-kind plain\|constraints` | `plain` (default) checks structure; `constraints` adds the schema's key/keyref checks |
 | `--reference PATH` / `--no-reference` | central lists used to resolve references (default: `enum/` and `epiap/` next to the data) |

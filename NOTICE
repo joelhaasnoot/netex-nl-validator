@@ -2,8 +2,7 @@ netex-nl-validator bundles third-party material. The MIT licence in LICENSE cove
 this repository; each of the following keeps the terms of whoever published it.
 
 CEN NeTEx XML schemas — GPL-3.0
-    netex_nl_validator/schemas/netex/1.1/   NeTExXml-v1.10_2020.07.29
-    netex_nl_validator/schemas/netex/1.2/   github.com/TransmodelEcosystem/NeTEx, tag v1.2
+    netex_nl_validator/schemas/netex/2.0/   github.com/TransmodelEcosystem/NeTEx, tag v2.0.0
     Copyright CEN / the NeTEx contributors, published under the GNU General Public License v3.0.
     They are included unmodified so that validation works offline and reproducibly. Their
     licence applies to those files, not to this repository's own code.

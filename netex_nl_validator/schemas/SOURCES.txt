@@ -1,13 +1,14 @@
 Schemas bundled with this validator
 ===================================
 
-netex/1.1/        Official CEN NeTEx schema 1.1 (NeTExXml-v1.10_2020.07.29). This is the version
-                  NL deliveries declare (PublicationDelivery/@version="ntx:1.1") and the default
-                  XSD layer: the NL profile is meant to be a subset of it.
-netex/1.2/        Official CEN NeTEx schema, tag v1.2 of github.com/TransmodelEcosystem/NeTEx
-                  (formerly NeTEx-CEN/NeTEx), for comparison with a newer standard version.
-                  Note 1.2 renames some elements (FuelType -> TypeOfFuel), so expect differences
-                  that are standard drift rather than data faults.
+netex/2.0/        Official CEN NeTEx schema, tag v2.0.0 of github.com/TransmodelEcosystem/NeTEx
+                  (formerly NeTEx-CEN/NeTEx). The default XSD layer.
+
+                  NL deliveries declare PublicationDelivery/@version="ntx:1.1", and the NL profile
+                  XSD fixes that attribute, but the profile tracks 2.0: the privateCodes container
+                  and FuelType exist only from 2.0, and NL files validate cleanly against it while
+                  1.1 rejects both. Validate against 1.1 and every delivery shows thousands of
+                  deviations that say nothing about the data.
 
 profile/9.3.0/    NL profile XSD, tag v9.3.0 of github.com/BISONNL/NeTEx-NL.
 profile/9.4.0/    NL profile XSD, from specs/netex-nl-v9.4.0-errata.zip.

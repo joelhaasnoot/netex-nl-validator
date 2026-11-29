@@ -2,10 +2,11 @@
 
 Two schema families are bundled (see schemas/SOURCES.txt):
 
-* **netex** -- the official CEN NeTEx schema (1.1, the version NL deliveries declare, and 1.2).
-  This is the default layer: the NL profile is meant to be a *subset* of NeTEx, so a conforming
-  delivery must be valid NeTEx, and the profile's own restrictions are checked by the business
-  rules rather than by a restricted schema.
+* **netex** -- the official CEN NeTEx schema, version 2.0. This is the default layer: the NL
+  profile is a *subset* of NeTEx, so a conforming delivery must be valid NeTEx, and the profile's
+  own restrictions are checked by the business rules rather than by a restricted schema.
+  Deliveries declare `version="ntx:1.1"`, but they follow 2.0: `privateCodes` and `FuelType`
+  exist only from 2.0 on, and NL files validate cleanly against it.
 * **profile** -- the NL profile XSD per profile version (9.3.0, 9.4.0). Not used by default;
   available through `--xsd profile` / `--xsd both`, which also shows where the profile schema is
   not actually a subset of NeTEx.
@@ -24,8 +25,8 @@ from .model import ERROR, WARNING, Collector
 
 SCHEMA_DIR = Path(__file__).parent / "schemas"
 
-NETEX_BUNDLES = ("1.1", "1.2")
-DEFAULT_NETEX = "1.1"          # the version PublicationDelivery/@version="ntx:1.1" refers to
+NETEX_BUNDLES = ("2.0",)
+DEFAULT_NETEX = "2.0"          # the version the NL profile actually tracks -- see schemas/SOURCES.txt
 PROFILE_BUNDLES = ("9.3.0", "9.4.0")
 DEFAULT_PROFILE = "9.4.0"
 
