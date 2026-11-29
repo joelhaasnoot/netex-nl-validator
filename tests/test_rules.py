@@ -450,3 +450,20 @@ def test_worker_count_respects_a_container_memory_limit(tmp_path, monkeypatch):
     (cgroup / "memory.max").write_text("max")                # unlimited: fall back to the host
     assert cli.cgroup_memory_gb() is None
     assert cli.default_jobs() == 8
+
+
+def test_pages_declare_their_encoding(tmp_path):
+    from netex_nl_validator import htmlreport
+    payload = {"elapsed_seconds": 1.0, "global_id_conflicts": {}, "documents": [
+        {"file": "data/wsf/NeTEx_WSF_WSF_20260905.xml.gz", "profiles": ["DRG"],
+         "declared_versions": ["9.3.0"], "location_system": "EPSG:28992", "schemas": ["NeTEx 2.0"],
+         "size_bytes": 1024, "seconds": 0.1, "fatal": None, "results": [
+             {"rule": "DRG.ServiceFrame.Via.A", "severity": "error", "title": "Naam zonder 'via'",
+              "count": 1, "samples": [{"line": 7, "id": None, "message": "één × −5 · ja"}]}]}]}
+    index = htmlreport.write_site(htmlreport.build([payload]), tmp_path / "site")
+    page = (tmp_path / "site" / htmlreport.build([payload]).documents[0].page)
+    for f in (index, page):
+        raw = f.read_bytes()
+        # Declared in the first bytes, so a server that sends bare text/html cannot mislead a browser.
+        assert raw[:40].lower().startswith(b'<meta charset="utf-8">'), raw[:40]
+        assert "één × −5 · ja".encode() in raw or f is index

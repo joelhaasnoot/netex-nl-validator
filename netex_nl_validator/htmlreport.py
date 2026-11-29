@@ -407,7 +407,11 @@ FILTER_SCRIPT = """
 
 
 def _head(title: str, stylesheet: str) -> str:
-    return (f"<title>{_e(title)}</title>\n"
+    # The charset has to be declared in the first bytes: the pages are Dutch, full of é, ×, −
+    # and ·, and a server that sends text/html without a charset leaves the browser guessing
+    # Latin-1. It must come before <title>, which also carries accented text.
+    return ('<meta charset="utf-8">\n'
+            f"<title>{_e(title)}</title>\n"
             '<meta name="claude:viewport-fit-sides" content="cover">\n'
             '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?'
             'family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap">\n'
