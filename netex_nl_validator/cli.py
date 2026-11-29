@@ -14,7 +14,8 @@ from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
 
 from . import fetch, globalids, htmlreport, reference, xsd
-from .loader import data_owner, delivery_key, discover, latest_per_delivery
+from .loader import (data_owner, delivery_key, discover, is_test_material, latest_per_delivery,
+                     parse_since, published_after)
 from .model import ERROR, FileReport, sorted_results
 from .validate import Options, validate_path
 
@@ -175,6 +176,12 @@ def main(argv: list[str] | None = None) -> int:
                     help="skip documents larger than this (uncompressed MB). Validating a 200 MB "
                          "delivery against the full CEN NeTEx schema takes tens of minutes, so bound "
                          "the NeTEx pass when you want it to finish")
+    ap.add_argument("--skip-test", action="store_true",
+                    help="ignore test material: NDOV's test/ folder and names starting with TEST_")
+    ap.add_argument("--since", metavar="WHEN",
+                    help="ignore documents published before WHEN, as a date (2026-01-01) or an age "
+                         "in days (365d); the mirror keeps NDOV's Last-Modified, so this is the "
+                         "publication date")
     ap.add_argument("--latest", action="store_true",
                     help="validate only the most recent file of each operator/partition")
     ap.add_argument("-j", "--jobs", type=int, default=None,
@@ -249,6 +256,21 @@ def main(argv: list[str] | None = None) -> int:
     if not files:
         print("No NeTEx files found.", file=sys.stderr)
         return 2
+    if args.skip_test:
+        kept = [f for f in files if not is_test_material(f)]
+        if not args.quiet:
+            print(f"[skip-test] {len(files) - len(kept)} test document(s) ignored", file=sys.stderr)
+        files = kept
+    if args.since:
+        try:
+            cutoff = parse_since(args.since)
+        except ValueError:
+            ap.error(f"--since: not a date or an age in days: {args.since!r}")
+        kept = [f for f in files if published_after(f, cutoff)]
+        if not args.quiet:
+            print(f"[since] {len(files) - len(kept)} document(s) older than {args.since} ignored",
+                  file=sys.stderr)
+        files = kept
     if args.max_size:
         from .loader import uncompressed_size
         budget = args.max_size * 1024 * 1024

@@ -5,6 +5,7 @@ from __future__ import annotations
 import gzip
 import re
 import zipfile
+from datetime import datetime, timedelta
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -104,6 +105,31 @@ def latest_per_delivery(files: list[Path]) -> list[Path]:
         if key not in best or (stamp, f.name) > best[key][:2]:
             best[key] = (stamp, f.name, f)
     return sorted((v[2] for v in best.values()))
+
+
+def is_test_material(path: Path) -> bool:
+    """Test fixtures rather than a published delivery: NDOV's test/ folder, or a TEST_ name."""
+    return "test" in (p.lower() for p in path.parts[:-1]) or path.name.upper().startswith("TEST_")
+
+
+def published_after(path: Path, cutoff: float) -> bool:
+    """Whether the file was published on or after `cutoff` (a POSIX timestamp).
+
+    The mirror keeps the server's Last-Modified, so this is the publication time at NDOV rather
+    than when it happened to be downloaded.
+    """
+    try:
+        return path.stat().st_mtime >= cutoff
+    except OSError:
+        return True
+
+
+def parse_since(value: str) -> float:
+    """'2026-01-01' or '365d' -> a POSIX timestamp."""
+    text = value.strip().lower()
+    if text.endswith("d") and text[:-1].isdigit():
+        return (datetime.now() - timedelta(days=int(text[:-1]))).timestamp()
+    return datetime.fromisoformat(text).timestamp()
 
 
 def discover(paths: list[Path]) -> list[Path]:

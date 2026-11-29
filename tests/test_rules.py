@@ -4,6 +4,7 @@ import gzip
 import io
 import os
 import zipfile
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -467,3 +468,29 @@ def test_pages_declare_their_encoding(tmp_path):
         # Declared in the first bytes, so a server that sends bare text/html cannot mislead a browser.
         assert raw[:40].lower().startswith(b'<meta charset="utf-8">'), raw[:40]
         assert "één × −5 · ja".encode() in raw or f is index
+
+
+def test_test_material_and_stale_files_are_recognised(tmp_path):
+    from netex_nl_validator.loader import is_test_material, parse_since, published_after
+
+    def make(rel: str, age_days: int) -> Path:
+        p = tmp_path / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text("x")
+        when = (datetime.now() - timedelta(days=age_days)).timestamp()
+        os.utime(p, (when, when))
+        return p
+
+    current = make("cxx/NeTEx_CXX_AML_20261122.xml", 3)
+    in_test_dir = make("test/arr/NeTEx_ARR_NL_20260901.xml", 3)
+    test_named = make("qbuzz/TEST_NeTEx_QBUZZ_DeurHalte.xml", 3)
+    stale = make("avv/AVV-NeTEx-from-AVVDINO_2018-04-09.zip", 1500)
+
+    assert not is_test_material(current)
+    assert is_test_material(in_test_dir) and is_test_material(test_named)
+
+    cutoff = parse_since("365d")
+    assert published_after(current, cutoff) and not published_after(stale, cutoff)
+    # A date works as well as an age, and the comparison is on publication time, not download time.
+    assert published_after(current, parse_since("2020-01-01"))
+    assert not published_after(stale, parse_since(datetime.now().strftime("%Y-01-01")))

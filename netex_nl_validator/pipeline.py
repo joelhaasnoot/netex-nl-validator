@@ -41,7 +41,7 @@ def _env(name: str, default: str) -> str:
 
 
 def run(data_dir: Path, out_dir: Path, *, jobs: int | None, netex_max_mb: float | None,
-        fetch: bool = True, keep: int = 14, quiet: bool = False) -> Path:
+        fetch: bool = True, keep: int = 14, quiet: bool = False, since: str = "365d") -> Path:
     """Do one nightly run. Returns the folder holding this run's report."""
     started = time.perf_counter()
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d")
@@ -50,6 +50,9 @@ def run(data_dir: Path, out_dir: Path, *, jobs: int | None, netex_max_mb: float 
     profile_json = run_dir / "profile.json"
     netex_json = run_dir / "netex.json"
     common = ["--quiet"] if quiet else []
+    # A nightly health check is about what operators publish now: NDOV's test folder holds dozens
+    # of historical copies of the national export, and a 2018 conversion says nothing about today.
+    common += ["--skip-test", "--since", since]
     if jobs:
         common += ["-j", str(jobs)]
 
@@ -113,6 +116,9 @@ def main(argv: list[str] | None = None) -> int:
                     help="worker processes (default: let the validator decide from CPU and memory)")
     ap.add_argument("--netex-max-mb", type=float, default=float(_env("NETEX_MAX_MB", "0")) or None,
                     help="skip documents larger than this in the NeTEx pass (default: no bound)")
+    ap.add_argument("--since", default=_env("SINCE", "365d"), metavar="WHEN",
+                    help="ignore documents published before WHEN, a date or an age in days "
+                         "(default 365d); test material is always ignored")
     ap.add_argument("--no-fetch", action="store_true", help="validate the mirror as it is")
     ap.add_argument("--keep", type=int, default=int(_env("KEEP_RUNS", "14")),
                     help="how many dated runs to keep (default 14)")
@@ -121,7 +127,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         run(args.data_dir, args.out_dir, jobs=args.jobs, netex_max_mb=args.netex_max_mb,
-            fetch=not args.no_fetch, keep=args.keep, quiet=args.quiet)
+            fetch=not args.no_fetch, keep=args.keep, quiet=args.quiet, since=args.since)
     except Exception as e:  # noqa: BLE001 - a nightly job reports its failure and exits non-zero
         _log("failed", f"{type(e).__name__}: {e}")
         return 1
