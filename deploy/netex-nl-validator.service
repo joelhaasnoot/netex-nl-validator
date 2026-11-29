@@ -1,4 +1,6 @@
-# One validation run, started by the timer. Rootless podman: install under ~/.config/systemd/user.
+# One validation run, started by the timer. User unit: install under ~/.config/systemd/user.
+# A timer plus `once` beats a container that sleeps until 03:00 -- nothing idles between runs,
+# the logs land in the journal, and a reboot cannot lose the schedule.
 [Unit]
 Description=NeTEx-NL validation run over data.ndovloket.nl
 Documentation=https://github.com/joelhaasnoot/netex-nl-validator
@@ -9,17 +11,16 @@ Wants=network-online.target
 Type=oneshot
 TimeoutStartSec=6h
 Environment=IMAGE=ghcr.io/joelhaasnoot/netex-nl-validator:latest
-# Pull first so a failed pull leaves last night's image in place rather than skipping the run.
-ExecStartPre=-/usr/bin/podman pull --quiet ${IMAGE}
-ExecStart=/usr/bin/podman run --rm --name netex-nl-validator \
-    --pull=never \
-    --memory=8g \
+Environment=REPORTS=/var/www/netex.waarisdetrein.nl
+# Pull first, but keep going on failure so a registry hiccup does not skip the night's run.
+ExecStartPre=-/usr/bin/docker pull --quiet ${IMAGE}
+ExecStart=/usr/bin/docker run --rm --name netex-nl-validator \
+    --memory=16g \
     --env TZ=Europe/Amsterdam \
     --env NETEX_MAX_MB=60 \
     --env KEEP_RUNS=14 \
     --volume netex-data:/data \
     --volume netex-reference:/data-reference \
-    --volume %h/netex-reports:/reports \
+    --volume ${REPORTS}:/reports \
     ${IMAGE} once
-# Drop images the new digest replaced.
-ExecStartPost=-/usr/bin/podman image prune --force
+ExecStartPost=-/usr/bin/docker image prune --force
