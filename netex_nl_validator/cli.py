@@ -10,6 +10,7 @@ import sys
 import time
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
 
 from . import fetch, globalids, htmlreport, reference, xsd
@@ -29,15 +30,48 @@ def _human(n: int) -> str:
 GB_PER_WORKER = 2.5  # a 330 MB national export peaks at ~2 GB resident
 
 
+def cgroup_memory_gb() -> float | None:
+    """Memory still available inside this container, or None when not limited.
+
+    A container sees the host's /proc/meminfo, so `docker run --memory=16g` is invisible there.
+    Sizing the worker pool from the host's 62 GB inside a 16 GB container gets a worker OOM-killed
+    and the pool breaks, so the cgroup's own limit wins when there is one.
+    """
+    for limit_file, used_file in (("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory.current"),
+                                  ("/sys/fs/cgroup/memory/memory.limit_in_bytes",
+                                   "/sys/fs/cgroup/memory/memory.usage_in_bytes")):
+        try:
+            with open(limit_file) as fh:
+                raw = fh.read().strip()
+            if raw == "max":
+                return None
+            limit = int(raw)
+            if limit >= 2**62:          # cgroup v1 writes a huge sentinel for "unlimited"
+                return None
+            try:
+                with open(used_file) as fh:
+                    used = int(fh.read().strip())
+            except OSError:
+                used = 0
+            return max(0.0, (limit - used) / 2**30)
+        except (OSError, ValueError):
+            continue
+    return None
+
+
 def available_memory_gb() -> float | None:
-    """Memory available for new work (Linux MemAvailable; macOS free+inactive+speculative pages)."""
+    """Memory available for new work, honouring a container limit over the host's figure."""
+    cgroup = cgroup_memory_gb()
     try:
         with open("/proc/meminfo") as fh:
             for line in fh:
                 if line.startswith("MemAvailable:"):
-                    return int(line.split()[1]) / 2**20
+                    host = int(line.split()[1]) / 2**20
+                    return min(host, cgroup) if cgroup is not None else host
     except OSError:
         pass
+    if cgroup is not None:
+        return cgroup
     try:
         import subprocess
         out = subprocess.run(["vm_stat"], capture_output=True, text=True, timeout=5).stdout
@@ -282,7 +316,14 @@ def main(argv: list[str] | None = None) -> int:
                                  initargs=(ref_ids,)) as pool:
             futs = {pool.submit(_worker, str(f), opts): f for f in files}
             for i, fut in enumerate(as_completed(futs), 1):
-                done = fut.result()
+                try:
+                    done = fut.result()
+                except BrokenProcessPool:
+                    print(f"\n[error] a worker died, almost certainly out of memory. Run with fewer "
+                          f"workers (-j {max(1, args.jobs // 2)}) or give the container more memory; "
+                          f"a 300 MB delivery needs about {GB_PER_WORKER:g} GB per worker.",
+                          file=sys.stderr)
+                    raise
                 absorb(done)
                 progress(i, futs[fut], done)
     if tty and not args.quiet:

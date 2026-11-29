@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import gzip
+import io
 import os
 import zipfile
 from pathlib import Path
@@ -416,3 +417,34 @@ def test_nightly_pipeline_writes_a_site(tmp_path):
         (out / old).mkdir()
     pipeline._prune(out, keep=1)
     assert not (out / "2020-01-01").exists()
+
+
+def test_worker_count_respects_a_container_memory_limit(tmp_path, monkeypatch):
+    from netex_nl_validator import cli
+
+    cgroup = tmp_path / "cgroup"
+    cgroup.mkdir()
+    (cgroup / "memory.max").write_text(str(16 * 2**30))     # 16 GiB limit
+    (cgroup / "memory.current").write_text(str(2 * 2**30))  # 2 GiB already used
+    real_open = open
+
+    def fake_open(path, *a, **kw):
+        name = str(path)
+        if name == "/sys/fs/cgroup/memory.max":
+            return real_open(cgroup / "memory.max", *a, **kw)
+        if name == "/sys/fs/cgroup/memory.current":
+            return real_open(cgroup / "memory.current", *a, **kw)
+        if name == "/proc/meminfo":                          # a roomy host, as a container sees it
+            return io.StringIO("MemTotal: 65000000 kB\nMemAvailable: 62000000 kB\n")
+        return real_open(path, *a, **kw)
+
+    monkeypatch.setattr("builtins.open", fake_open)
+    monkeypatch.setattr(cli.os, "cpu_count", lambda: 8)
+    # 14 GB free inside the container, not the host's 62 GB: 5 workers, not 8.
+    assert cli.cgroup_memory_gb() == pytest.approx(14.0, abs=0.1)
+    assert cli.available_memory_gb() == pytest.approx(14.0, abs=0.1)
+    assert cli.default_jobs() == 5
+
+    (cgroup / "memory.max").write_text("max")                # unlimited: fall back to the host
+    assert cli.cgroup_memory_gb() is None
+    assert cli.default_jobs() == 8
