@@ -1,0 +1,185 @@
+"""Hoofdstuk 'Algemeen' and GML rules; these apply to every profile."""
+
+from __future__ import annotations
+
+import re
+
+from ..context import GML, N, FrameContext, parse_pos, parse_poslist
+from ..model import WARNING
+from ..reference import codespace
+
+G_POS = "{%s}pos" % GML
+G_POSLIST = "{%s}posList" % GML
+from . import ALL_PROFILES, TIMETABLE, rule
+
+_ID_PART = r"[a-zA-Z0-9\-_]+"
+_ID_GENERIC = re.compile(rf"^NL:[a-zA-Z0-9]+:[a-zA-Z0-9]+:{_ID_PART}$")
+_ID_BY_TYPE = {
+    N + "CompositeFrame": (re.compile(rf"^NL:[a-zA-Z0-9]+:CompositeFrame:{_ID_PART}$"),
+                           "NL:[Codespace]:CompositeFrame:[UniqueValue]"),
+    N + "GeneralFrame": (re.compile(rf"^NL:[a-zA-Z0-9]+:GeneralFrame:{_ID_PART}$"),
+                         "NL:[Codespace]:GeneralFrame:[UniqueValue]"),
+    N + "Codespace": (re.compile(rf"^NL:BISON:Codespace:{_ID_PART}$"), "NL:BISON:Codespace:[UniqueValue]"),
+    N + "ValueSet": (re.compile(rf"^NL:[a-zA-Z0-9]+:ValueSet:{_ID_PART}$"), "NL:[Codespace]:ValueSet:[UniqueValue]"),
+    N + "TypeOfFrame": (re.compile(rf"^NL:BISON:TypeOfFrame:{_ID_PART}$"), "NL:BISON:TypeOfFrame:[UniqueValue]"),
+}
+_CENTRAL = re.compile(r"^NL:(DOVA|BISON):")
+_VERSION = re.compile(r"^\d+$")
+
+
+# A convention of long standing rather than a hard rule (and neither the 9.3 nor the 9.4 XSD
+# constrains the id format), so it is reported as a warning.
+@rule("Algemeen.Elementidentificatie.A", "Elementidentificatie", ALL_PROFILES, WARNING)
+def element_identification(ctx: FrameContext, report):
+    # Mirrors the schematron pattern: the first matching rule wins for each element.
+    for el in ctx.with_id:
+        ident = el.get("id")
+        typed = _ID_BY_TYPE.get(el.tag)
+        if typed is not None:
+            rx, form = typed
+            if not rx.match(ident):
+                report(el, f"{el.tag[len(N):]} id '{ident}' heeft niet de vorm {form}")
+            continue
+        version = el.get("version")
+        if _CENTRAL.match(ident):
+            if not _ID_GENERIC.match(ident):
+                report(el, f"id '{ident}' heeft niet de vorm NL:[Codespace]:[ObjectType]:[UniqueValue]")
+            if version != "any":
+                report(el, f"Element uit DOVA-lijsten/BISON-enumeraties '{ident}' moet version='any' hebben "
+                           f"(gevonden: {version!r})")
+            continue
+        if not _ID_GENERIC.match(ident):
+            report(el, f"id '{ident}' heeft niet de vorm NL:[Codespace]:[ObjectType]:[UniqueValue]")
+        if version is not None and not _VERSION.match(version):
+            report(el, f"version '{version}' van '{ident}' is geen getal")
+
+
+@rule("Algemeen.Uniekheid", "Unieke identificatie", ALL_PROFILES)
+def unique_ids(ctx: FrameContext, report):
+    # Equivalent of the xsd:unique/xsd:key constraints: an (id, version) pair is defined once.
+    seen: dict[tuple[str, str | None], int] = {}
+    for el in ctx.with_id:
+        key = (el.get("id"), el.get("version"))
+        if key in seen:
+            report(el, f"id '{key[0]}' (version {key[1]}) is al gedefinieerd op regel {seen[key]}")
+        else:
+            seen[key] = el.sourceline
+
+
+@rule("Algemeen.Referenties", "Verwijzingen zijn resolvebaar", ALL_PROFILES)
+def references_resolve(ctx: FrameContext, report):
+    """Every ref must point to an object in this delivery or in the central (BISON/DOVA/CHB) lists.
+
+    Replaces the xsd:keyref constraints, which can only see the delivery itself and therefore
+    reject references to centrally maintained objects that the spec allows to be left out.
+    """
+    local_ids = ctx.doc.tag_by_id
+    central = ctx.doc.reference_ids
+    loaded = ctx.doc.reference_codespaces
+    verdict: dict[str, bool] = {}
+
+    def resolvable(r: str) -> bool:
+        ok = verdict.get(r)
+        if ok is None:
+            space = codespace(r)
+            ok = verdict[r] = (r in local_ids or r in central
+                               or (space in ("BISON", "DOVA", "CHB") and space not in loaded))
+        return ok
+
+    for el in ctx.with_ref:
+        tag = el.tag
+        # Only <XxxRef ref="…"/> elements; External*Ref point into other systems by design.
+        if not tag.endswith("Ref") or not tag.startswith(N) or tag.startswith(N + "External"):
+            continue
+        r = el.get("ref")
+        if not resolvable(r):
+            report(el, f"{tag[len(N):]} verwijst naar '{r}', dat niet in de levering of de centrale lijsten voorkomt")
+            continue
+        cls = el.get("nameOfRefClass")
+        if cls is not None:
+            target = local_ids.get(r)
+            if target is not None and cls != target:
+                report(el, f"{tag[len(N):]}/@nameOfRefClass is '{cls}', maar '{r}' is een {target}")
+    for el in ctx.with_responsibility_set:
+        r = el.get("responsibilitySetRef")
+        if not resolvable(r):
+            report(el, f"@responsibilitySetRef verwijst naar '{r}', dat niet in de levering of de centrale lijsten "
+                       f"voorkomt")
+
+
+def _is_dova(value: str | None) -> bool:
+    return bool(value) and value.startswith("NL:DOVA:")
+
+
+@rule("Algemeen.Concessiegebonden-vervoer.A", "Concessiegebonden-vervoer", TIMETABLE)
+def concession_authority(ctx: FrameContext, report):
+    rsets = ctx.ids("ResponsibilitySet")
+    for line in ctx.all("Line") + ctx.all("FlexibleLine"):
+        rs_ref = line.get("responsibilitySetRef")
+        if not rs_ref:
+            continue  # OpenAccess
+        concession = _is_dova(rs_ref)
+        rs = rsets.get(rs_ref)
+        if rs is not None:
+            concession = concession or any(
+                _is_dova(r.get("ref"))
+                for r in rs.iterfind(f"{N}roles/{N}ResponsibilityRoleAssignment/*")
+                if r.tag in (N + "ResponsibleAreaRef", N + "ResponsibleOrganisationRef"))
+        if not concession:
+            continue
+        auth = line.find(N + "AuthorityRef")
+        if auth is None or not _is_dova(auth.get("ref")):
+            report(line, f"Line {line.get('id')} is concessiegebonden (responsibilitySetRef {rs_ref}) maar heeft "
+                         f"geen AuthorityRef naar een Authority uit de DOVA-lijsten")
+
+
+_HEX6 = re.compile(r"^[0-9A-Fa-f]{6}$")
+
+
+@rule("Algemeen.Presentation", "RGB-kleur", ALL_PROFILES)
+def presentation_colour(ctx: FrameContext, report):
+    for pres in ctx.all("Presentation"):
+        for tag in ("Colour", "TextColour"):
+            c = pres.find(N + tag)
+            if c is not None and not _HEX6.match((c.text or "").strip()):
+                report(c, f"{tag} '{(c.text or '').strip()}' is geen RGB-kleur van 6 hexadecimale tekens")
+
+
+def _crs_label(ctx: FrameContext) -> str:
+    crs = ctx.geo.crs or "onbekend"
+    return f"{crs}{' (WGS-84: lat lon)' if ctx.geo.geographic else ''}"
+
+
+@rule("GML.pos.A", "Coördinaten", ALL_PROFILES)
+def gml_pos(ctx: FrameContext, report):
+    """Coordinates must be valid in the delivery's own coordinate system.
+
+    Which systems are allowed depends on the declared profile version: RD (EPSG:28992) up to
+    9.3.x, WGS-84 from 9.4.0 (see context.allowed_crs). The system itself is checked by
+    CompositeFrame.FrameDefaults.E, so this rule only judges the values.
+    """
+    for pos in ctx.cf.iter(G_POS):
+        point = parse_pos(pos)
+        if point is None:
+            report(pos, f"gml:pos '{(pos.text or '').strip()[:60]}' bevat geen twee coördinaten")
+        elif not ctx.geo.valid(point):
+            report(pos, f"gml:pos '{(pos.text or '').strip()[:60]}' ligt buiten het bereik van "
+                        f"{_crs_label(ctx)}")
+
+
+@rule("GML.posList.A", "Paden", ALL_PROFILES)
+def gml_poslist(ctx: FrameContext, report):
+    for pl in ctx.cf.iter(G_POSLIST):
+        raw = (pl.text or "").split()
+        if len(raw) < 4 or len(raw) % 2:
+            report(pl, f"gml:posList moet twee of meer coördinatenparen bevatten, gevonden "
+                       f"{len(raw)} getal(len)")
+            continue
+        points = parse_poslist(pl)
+        if not points:
+            report(pl, f"gml:posList '{(pl.text or '').strip()[:60]}…' bevat geen geldige getallen")
+            continue
+        bad = next((p for p in points if not ctx.geo.valid(p)), None)
+        if bad is not None:
+            report(pl, f"gml:posList bevat een coördinaat buiten het bereik van {_crs_label(ctx)} "
+                       f"({bad[0]:g} {bad[1]:g})")

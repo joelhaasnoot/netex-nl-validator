@@ -1,0 +1,25 @@
+# One validation run, started by the timer. Rootless podman: install under ~/.config/systemd/user.
+[Unit]
+Description=NeTEx-NL validation run over data.ndovloket.nl
+Documentation=https://github.com/joelhaasnoot/netex-nl-validator
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+TimeoutStartSec=6h
+Environment=IMAGE=ghcr.io/joelhaasnoot/netex-nl-validator:latest
+# Pull first so a failed pull leaves last night's image in place rather than skipping the run.
+ExecStartPre=-/usr/bin/podman pull --quiet ${IMAGE}
+ExecStart=/usr/bin/podman run --rm --name netex-nl-validator \
+    --pull=never \
+    --memory=8g \
+    --env TZ=Europe/Amsterdam \
+    --env NETEX_MAX_MB=60 \
+    --env KEEP_RUNS=14 \
+    --volume netex-data:/data \
+    --volume netex-reference:/data-reference \
+    --volume %h/netex-reports:/reports \
+    ${IMAGE} once
+# Drop images the new digest replaced.
+ExecStartPost=-/usr/bin/podman image prune --force

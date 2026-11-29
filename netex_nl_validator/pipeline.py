@@ -1,0 +1,128 @@
+"""The nightly run: refresh the mirror, validate it, publish an HTML report.
+
+Two validation passes, because the two schemas cost very different amounts of time:
+
+1. every document against the NL profile schema for the version it declares, all business rules,
+   and the cross-file id check;
+2. the production documents up to `--netex-max-mb` against the official CEN NeTEx schema, which
+   is roughly two hundred times slower per element and would otherwise run for hours on the
+   national exports.
+
+The reports are merged into one site per run, under a dated folder with `latest` pointing at it.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+from . import fetch as fetch_module
+from . import htmlreport
+from .cli import main as validate
+from .reference import REFERENCE_DIR
+
+# Rules whose verdict depends on the reference data, so the pass that loads it wins.
+REFERENCE_RULES = tuple(f"{p}.Algemeen.Referenties" for p in ("DRG", "FLEX", "VEH", "REF"))
+# NDOV's test folder holds dozens of historical copies of the national export. They are validated
+# in pass 1, but spending the slow NeTEx schema on them again buys nothing.
+ARCHIVE_EXCLUDED = r"^(?!.*/test/arr/)"
+
+
+def _env(name: str, default: str) -> str:
+    return os.environ.get(name, default)
+
+
+def run(data_dir: Path, out_dir: Path, *, jobs: int | None, netex_max_mb: float,
+        fetch: bool = True, keep: int = 14, quiet: bool = False) -> Path:
+    """Do one nightly run. Returns the folder holding this run's report."""
+    started = time.perf_counter()
+    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    run_dir = out_dir / stamp
+    run_dir.mkdir(parents=True, exist_ok=True)
+    profile_json = run_dir / "profile.json"
+    netex_json = run_dir / "netex.json"
+    common = ["--quiet"] if quiet else []
+    if jobs:
+        common += ["-j", str(jobs)]
+
+    if fetch:
+        _log("fetching", f"{data_dir} + CHB reference data")
+        mirrored = fetch_module.mirror(data_dir, quiet=True)
+        reference = fetch_module.mirror_reference(data_dir.parent / REFERENCE_DIR, quiet=True)
+        _log("fetched", f"{len(mirrored)} documents, {len(reference)} reference files")
+
+    _log("pass 1", "profile schema + business rules + id uniqueness, all documents")
+    validate([str(data_dir), *common, "--xsd", "profile", "--samples", "3",
+              "--json", str(profile_json), "--summary-only", "-o", str(run_dir / "summary.txt")])
+
+    _log("pass 2", f"official NeTEx schema, production documents up to {netex_max_mb:g} MB")
+    validate([str(data_dir), *common, "--xsd", "netex", "--no-rules", "--no-global-ids",
+              "--max-size", str(netex_max_mb), "--include", ARCHIVE_EXCLUDED,
+              "--json", str(netex_json), "--summary-only", "-o", os.devnull])
+
+    payloads = [json.loads(p.read_text(encoding="utf-8")) for p in (profile_json, netex_json)
+                if p.exists()]
+    htmlreport.write_site_from_payloads(payloads, run_dir / "site", supersede=REFERENCE_RULES)
+    _link_latest(out_dir, stamp)
+    _prune(out_dir, keep)
+    _log("done", f"{run_dir / 'site' / 'index.html'} in {(time.perf_counter() - started) / 60:.0f} min")
+    return run_dir
+
+
+def _log(stage: str, message: str) -> None:
+    print(f"[{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}] {stage}: {message}", flush=True)
+
+
+def _link_latest(out_dir: Path, stamp: str) -> None:
+    latest = out_dir / "latest"
+    if latest.is_symlink() or latest.exists():
+        latest.unlink() if latest.is_symlink() else shutil.rmtree(latest, ignore_errors=True)
+    try:
+        latest.symlink_to(stamp, target_is_directory=True)
+    except OSError:           # a volume that cannot do symlinks: copy the site instead
+        shutil.copytree(out_dir / stamp / "site", latest / "site")
+
+
+def _prune(out_dir: Path, keep: int) -> None:
+    runs = sorted((p for p in out_dir.iterdir() if p.is_dir() and p.name[:4].isdigit()),
+                  key=lambda p: p.name, reverse=True)
+    for old in runs[keep:]:
+        shutil.rmtree(old, ignore_errors=True)
+        _log("pruned", str(old))
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(
+        prog="netex-nl-nightly",
+        description="Mirror data.ndovloket.nl, validate everything, write an HTML report.")
+    ap.add_argument("--data-dir", type=Path, default=Path(_env("DATA_DIR", "/data")),
+                    help="where the NDOV mirror is kept (default: $DATA_DIR or /data)")
+    ap.add_argument("--out-dir", type=Path, default=Path(_env("OUT_DIR", "/reports")),
+                    help="where reports are written (default: $OUT_DIR or /reports)")
+    ap.add_argument("-j", "--jobs", type=int, default=int(_env("JOBS", "0")) or None,
+                    help="worker processes (default: let the validator decide from CPU and memory)")
+    ap.add_argument("--netex-max-mb", type=float, default=float(_env("NETEX_MAX_MB", "60")),
+                    help="skip documents larger than this in the NeTEx pass (default 60)")
+    ap.add_argument("--no-fetch", action="store_true", help="validate the mirror as it is")
+    ap.add_argument("--keep", type=int, default=int(_env("KEEP_RUNS", "14")),
+                    help="how many dated runs to keep (default 14)")
+    ap.add_argument("--quiet", action="store_true")
+    args = ap.parse_args(argv)
+
+    try:
+        run(args.data_dir, args.out_dir, jobs=args.jobs, netex_max_mb=args.netex_max_mb,
+            fetch=not args.no_fetch, keep=args.keep, quiet=args.quiet)
+    except Exception as e:  # noqa: BLE001 - a nightly job reports its failure and exits non-zero
+        _log("failed", f"{type(e).__name__}: {e}")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

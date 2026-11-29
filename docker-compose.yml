@@ -1,0 +1,23 @@
+services:
+  netex-validator:
+    build: .
+    image: netex-nl-validator
+    container_name: netex-nl-validator
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Amsterdam
+      RUN_AT: "03:00"          # nightly, local time
+      RUN_ON_START: "0"        # 1 to also validate right after starting the container
+      NETEX_MAX_MB: "60"       # documents above this skip the (very slow) official NeTEx schema
+      KEEP_RUNS: "14"
+      # JOBS: "4"              # default: from CPU count and available memory
+    volumes:
+      - netex-data:/data               # the NDOV mirror, ~1 GB compressed, reused each night
+      - netex-reference:/data-reference  # CHB stop register (not NeTEx, so kept out of /data)
+      - ./reports:/reports             # dated report folders, with latest/ pointing at the newest
+    # A 330 MB export needs ~2 GB per worker while it is in memory.
+    mem_limit: 8g
+
+volumes:
+  netex-data:
+  netex-reference:

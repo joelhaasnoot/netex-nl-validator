@@ -1,0 +1,27 @@
+[project]
+name = "netex-nl-validator"
+version = "0.1.0"
+description = "Fast validator for NeTEx-NL 9.4.0.2 (dienstregeling, flex, voertuigen): XSD + business rules"
+requires-python = ">=3.13"
+dependencies = [
+    "lxml>=6.1.3",
+]
+
+[project.scripts]
+netex-nl-validate = "netex_nl_validator.cli:main"
+netex-nl-nightly = "netex_nl_validator.pipeline:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["netex_nl_validator"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,612 @@
+"""Render validation results as a small static site.
+
+`build()` merges one or more JSON payloads as written by `--json`, so several passes over the same
+corpus -- say the profile schema over everything and the official NeTEx schema over the production
+files -- become one report. `write_site()` writes an index that scores every data owner, plus one
+page per document in a `d/` subfolder holding all of that document's findings. Every document
+links back to its source on data.ndovloket.nl.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import html
+import json
+import math
+import re
+from collections import defaultdict
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+
+from .loader import data_owner
+
+NDOV_BASE = "https://data.ndovloket.nl/netex/"
+
+# Deductions from a perfect 10. Each is capped so one bad dimension cannot hide the others, and
+# all three are shown on the card so a score can be argued with.
+DENSITY_WEIGHT, DENSITY_CAP = 1.6, 5.0      # errors per MB of XML, log-scaled
+BREADTH_WEIGHT, BREADTH_CAP = 1.2, 3.0      # distinct error classes, log-scaled
+IDENTITY_WEIGHT, IDENTITY_CAP = 0.7, 2.0    # ids naming more than one object, log-scaled
+
+CENTRAL = {"BISON", "DOVA", "CHB"}          # central lists rather than an operator's own delivery
+
+_SLUG_RE = re.compile(r"[^a-z0-9]+")
+MB = 1024 * 1024
+DOC_DIR = "d"
+
+
+def document_url(path: str) -> str | None:
+    """The file's public URL on NDOV Loket, derived from its path in the local mirror."""
+    local = path.split("!", 1)[0]
+    parts = local.replace("\\", "/").split("/")
+    if "data" not in parts:
+        return None
+    rel = "/".join(parts[parts.index("data") + 1:])
+    return NDOV_BASE + rel if rel else None
+
+
+def slug(text: str) -> str:
+    """A short, unique page name: the operator folder and file name, plus a digest of the path.
+
+    The digest keeps two documents of the same name in different folders apart, which a truncated
+    path would not.
+    """
+    parts = [p for p in text.replace("\\", "/").split("/") if p][-2:]
+    stem = _SLUG_RE.sub("-", "-".join(parts).lower()).strip("-")[:80]
+    return f"{stem}-{hashlib.blake2b(text.encode(), digest_size=4).hexdigest()}"
+
+
+@dataclass
+class Document:
+    name: str
+    owner: str
+    url: str | None
+    size_bytes: int
+    seconds: float
+    profiles: list[str]
+    declared_versions: list[str]
+    location_system: str | None
+    schemas: list[str] = field(default_factory=list)
+    fatal: str | None = None
+    results: list[dict] = field(default_factory=list)
+    is_test: bool = False
+
+    @property
+    def short_name(self) -> str:
+        return self.name.split("/")[-1]
+
+    @property
+    def page(self) -> str:
+        return f"{DOC_DIR}/{slug(self.name)}.html"
+
+    @property
+    def errors(self) -> int:
+        return sum(r["count"] for r in self.results if r["severity"] == "error") + (1 if self.fatal else 0)
+
+    @property
+    def warnings(self) -> int:
+        return sum(r["count"] for r in self.results if r["severity"] == "warning")
+
+    @property
+    def findings(self) -> list[dict]:
+        return sorted(self.results, key=lambda r: (r["severity"] != "error", -r["count"]))
+
+
+@dataclass
+class Score:
+    value: float
+    density: float
+    density_penalty: float
+    classes: int
+    breadth_penalty: float
+    conflicts: int
+    identity_penalty: float
+
+    @property
+    def grade(self) -> str:
+        return "good" if self.value >= 8 else "warning" if self.value >= 5 else "critical"
+
+
+@dataclass
+class Owner:
+    code: str
+    documents: list[Document] = field(default_factory=list)
+    conflicts: int = 0          # ids this owner publishes for more than one object
+
+    @property
+    def central(self) -> bool:
+        return self.code in CENTRAL
+
+    @property
+    def scored(self) -> list[Document]:
+        """Documents the score is based on: current deliveries, not NDOV's test archive."""
+        current = [d for d in self.documents if not d.is_test]
+        return current or self.documents
+
+    @property
+    def only_test(self) -> bool:
+        return all(d.is_test for d in self.documents)
+
+    @property
+    def size_bytes(self) -> int:
+        return sum(d.size_bytes for d in self.scored)
+
+    @property
+    def errors(self) -> int:
+        return sum(d.errors for d in self.scored)
+
+    @property
+    def warnings(self) -> int:
+        return sum(d.warnings for d in self.scored)
+
+    @property
+    def error_classes(self) -> set[str]:
+        return {r["rule"] for d in self.scored for r in d.results if r["severity"] == "error"}
+
+    def score(self) -> Score:
+        per_mb = self.errors / max(self.size_bytes / MB, 0.001)
+        density = min(DENSITY_CAP, DENSITY_WEIGHT * math.log10(1 + per_mb))
+        breadth = min(BREADTH_CAP, BREADTH_WEIGHT * math.log10(1 + len(self.error_classes)))
+        identity = min(IDENTITY_CAP, IDENTITY_WEIGHT * math.log10(1 + self.conflicts))
+        return Score(round(max(0.0, 10 - density - breadth - identity), 1), per_mb, density,
+                     len(self.error_classes), breadth, self.conflicts, identity)
+
+
+@dataclass
+class Corpus:
+    documents: list[Document]
+    owners: list[Owner]
+    own_conflicts: list[dict]      # an id its own codespace uses for several objects
+    copy_conflicts: list[dict]     # somebody's copy of another party's object differs from it
+    rules: list[tuple[str, str, int, int]]   # rule, severity, documents, count
+    elapsed: float
+
+    @property
+    def current(self) -> list[Document]:
+        """Current deliveries: what operators publish today, excluding NDOV's test archive."""
+        return [d for d in self.documents if not d.is_test]
+
+    @property
+    def archive(self) -> list[Document]:
+        return [d for d in self.documents if d.is_test]
+
+    @staticmethod
+    def totals(docs: list[Document]) -> tuple[int, int, int, int]:
+        return (len(docs), sum(d.size_bytes for d in docs), sum(d.errors for d in docs),
+                sum(d.warnings for d in docs))
+
+
+def build(payloads: list[dict], supersede: tuple[str, ...] = ()) -> Corpus:
+    """Merge payloads. Rules whose id starts with a `supersede` prefix are taken from the first
+    payload only, so a later, corrected run of one rule replaces an earlier one entirely."""
+    docs: dict[str, Document] = {}
+    for position, payload in enumerate(payloads):
+        for raw in payload.get("documents", []):
+            name = raw["file"]
+            doc = docs.get(name)
+            if doc is None:
+                doc = docs[name] = Document(
+                    name=name, owner=data_owner(Path(name.split("!", 1)[0])), url=document_url(name),
+                    size_bytes=raw.get("size_bytes", 0), seconds=0.0,
+                    profiles=raw.get("profiles", []), declared_versions=raw.get("declared_versions", []),
+                    location_system=raw.get("location_system"), fatal=raw.get("fatal"),
+                    is_test="/test/" in name.replace("\\", "/"))
+            doc.seconds += raw.get("seconds", 0.0)
+            for schema in raw.get("schemas", []):
+                if schema not in doc.schemas:
+                    doc.schemas.append(schema)
+            known = {r["rule"] for r in doc.results}
+            doc.results.extend(
+                r for r in raw.get("results", [])
+                if r["rule"] not in known
+                and not (position and supersede and r["rule"].startswith(supersede)))
+
+    conflicts: list[dict] = []
+    by_codespace: dict[str, int] = {}
+    elapsed = 0.0
+    for payload in payloads:
+        block = payload.get("global_id_conflicts") or {}
+        found = block.get("conflicts") or block.get("worst") or []
+        if found:
+            conflicts = found
+            by_codespace = block.get("by_codespace", {})
+        elapsed += payload.get("elapsed_seconds", 0.0)
+
+    owners: dict[str, Owner] = {}
+    for doc in docs.values():
+        owners.setdefault(doc.owner, Owner(doc.owner)).documents.append(doc)
+    for code, owner in owners.items():
+        owner.conflicts = by_codespace.get(code, 0)
+
+    per_rule: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0])
+    for doc in docs.values():
+        for r in doc.results:
+            agg = per_rule[(r["rule"], r["severity"])]
+            agg[0] += 1
+            agg[1] += r["count"]
+    rules = sorted(((rule, sev, files, count) for (rule, sev), (files, count) in per_rule.items()),
+                   key=lambda row: (-row[3], row[0]))
+
+    return Corpus(documents=sorted(docs.values(), key=lambda d: d.name),
+                  owners=sorted(owners.values(), key=lambda o: (-o.score().value, o.code)),
+                  own_conflicts=[c for c in conflicts if c.get("kind", "own") == "own"],
+                  copy_conflicts=[c for c in conflicts if c.get("kind") == "copy"],
+                  rules=rules, elapsed=elapsed)
+
+
+# ---------------------------------------------------------------- rendering
+
+def _size(n: int) -> str:
+    if n >= 1024 ** 3:
+        return f"{n / 1024 ** 3:.1f} GB"
+    return f"{n / MB:.1f} MB" if n >= MB else f"{n / 1024:.0f} KB"
+
+
+def _num(n: int) -> str:
+    return f"{n:,}".replace(",", " ")
+
+
+def _e(text: object) -> str:
+    return html.escape(str(text), quote=True)
+
+
+def _layer(rule: str) -> str:
+    """Which layer produced a finding: one of the schemas, or the profile's business rules."""
+    if rule.startswith(("NeTEx ", "profiel ")):
+        return rule.split(":", 1)[0]
+    return "bedrijfsregel"
+
+
+def _rule_label(rule: str) -> str:
+    return rule.split(": ", 1)[1] if rule.startswith(("NeTEx ", "profiel ")) and ": " in rule else rule
+
+
+STYLE = """
+/* Layout: an index that scores every data owner and links through to one page per document in d/.
+   Palette keyed to Dutch transit signage (ink blue, rail green); status colours are reserved for
+   scores and severities. */
+:root {
+  --bg: #f4f6f8; --surface: #ffffff; --surface-2: #eceff3; --line: #d4dae2;
+  --ink: #141a21; --ink-2: #4a5663; --ink-3: #6f7c8b;
+  --accent: #1d4e8f; --accent-soft: #e5ecf7;
+  --good: #1a6b4a; --good-soft: #e2f0e9;
+  --warn: #8a5a09; --warn-soft: #faefd9;
+  --crit: #9a2b24; --crit-soft: #fae6e4;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1419; --surface: #171e26; --surface-2: #1f2832; --line: #2c3845;
+    --ink: #e8edf3; --ink-2: #a9b6c4; --ink-3: #7d8b9a;
+    --accent: #78aaf0; --accent-soft: #1b2a3f;
+    --good: #6cc49a; --good-soft: #13291f;
+    --warn: #e0ad5a; --warn-soft: #2d2413;
+    --crit: #f08c84; --crit-soft: #301715;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1419; --surface: #171e26; --surface-2: #1f2832; --line: #2c3845;
+  --ink: #e8edf3; --ink-2: #a9b6c4; --ink-3: #7d8b9a;
+  --accent: #78aaf0; --accent-soft: #1b2a3f;
+  --good: #6cc49a; --good-soft: #13291f;
+  --warn: #e0ad5a; --warn-soft: #2d2413;
+  --crit: #f08c84; --crit-soft: #301715;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.55; }
+.wrap { max-width: 70rem; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 2.25rem 4rem; }
+h1 { font-family: var(--mono); font-size: clamp(1.35rem, 1rem + 1.4vw, 1.9rem); font-weight: 600;
+     letter-spacing: -0.015em; margin: 0 0 .3rem; text-wrap: balance; overflow-wrap: anywhere; }
+h2 { font-size: 1.1rem; font-weight: 600; margin: 2.4rem 0 .3rem; letter-spacing: -0.005em; }
+h3 { font-size: .95rem; font-weight: 600; margin: 0; }
+h3 a { text-decoration: none; }
+p { margin: .3rem 0; color: var(--ink-2); max-width: 64ch; }
+a { color: var(--accent); }
+.meta { font-family: var(--mono); font-size: .74rem; color: var(--ink-3); text-transform: uppercase;
+        letter-spacing: .06em; }
+.facts { display: flex; flex-wrap: wrap; gap: 1.1rem 2.4rem; margin: 1.3rem 0 .5rem;
+         padding-block: 1rem; border-block: 1px solid var(--line); }
+.fact b { display: block; font-family: var(--mono); font-size: 1.3rem; font-weight: 600;
+          font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.fact span { font-size: .76rem; color: var(--ink-3); }
+table { width: 100%; border-collapse: collapse; font-size: .84rem; }
+.scroll { overflow-x: auto; }
+th { text-align: left; font-size: .7rem; text-transform: uppercase; letter-spacing: .06em;
+     color: var(--ink-3); font-weight: 600; padding: .45rem .6rem; border-bottom: 1px solid var(--line); }
+td { padding: .45rem .6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.n, th.n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums;
+             white-space: nowrap; }
+tbody tr:hover { background: var(--surface-2); }
+.board { display: grid; gap: .55rem; margin-top: 1rem; }
+.owner { background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+         display: grid; grid-template-columns: 4.2rem 1fr; gap: 0 1rem; padding: .8rem 1rem;
+         align-items: center; }
+.score { font-family: var(--mono); font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums;
+         text-align: center; border-radius: 8px; padding: .25rem 0; letter-spacing: -0.03em; }
+.score small { display: block; font-size: .58rem; font-weight: 400; letter-spacing: .08em;
+               text-transform: uppercase; opacity: .75; }
+.score.good { background: var(--good-soft); color: var(--good); }
+.score.warning { background: var(--warn-soft); color: var(--warn); }
+.score.critical { background: var(--crit-soft); color: var(--crit); }
+.owner-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem .8rem; min-width: 0; }
+.owner-head .sub { font-size: .76rem; color: var(--ink-3); font-family: var(--mono); }
+.bars { display: grid; gap: .22rem; margin-top: .45rem; }
+.bar { display: grid; grid-template-columns: 7.5rem 1fr 3rem; gap: .5rem; align-items: center;
+       font-size: .71rem; color: var(--ink-2); }
+.bar .track { height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
+.bar .fill { height: 100%; border-radius: 3px; background: var(--accent); }
+.bar .fill.warning { background: var(--warn); }
+.bar .fill.critical { background: var(--crit); }
+.bar .val { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right;
+            color: var(--ink-3); }
+td.file { overflow-wrap: anywhere; }
+.chip { font-family: var(--mono); font-size: .67rem; padding: .1rem .4rem; border-radius: 4px;
+        background: var(--surface-2); color: var(--ink-2); white-space: nowrap; }
+.chip.err { background: var(--crit-soft); color: var(--crit); }
+.chip.ok { background: var(--good-soft); color: var(--good); }
+.sev { font-family: var(--mono); font-size: .7rem; font-weight: 600; }
+.sev.error { color: var(--crit); }
+.sev.warning { color: var(--warn); }
+.msg { font-family: var(--mono); font-size: .71rem; color: var(--ink-3); display: block;
+       margin-top: .2rem; overflow-wrap: anywhere; }
+.msg i { font-style: normal; color: var(--ink-2); }
+.rule { overflow-wrap: anywhere; }
+.note { background: var(--accent-soft); border-radius: 10px; padding: .9rem 1.1rem; margin-top: 1rem;
+        font-size: .82rem; }
+.filter { width: 100%; max-width: 30rem; margin-top: .6rem; padding: .5rem .7rem; font: inherit;
+          font-size: .85rem; color: var(--ink); background: var(--surface);
+          border: 1px solid var(--line); border-radius: 8px; }
+.filter:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.back { display: inline-block; margin-bottom: .5rem; font-size: .8rem; }
+footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line);
+         font-size: .78rem; color: var(--ink-3); }
+"""
+
+FILTER_SCRIPT = """
+<script>
+  var box = document.querySelector(".filter");
+  if (box) {
+    var rows = Array.prototype.slice.call(document.querySelectorAll("tr[data-search]"));
+    var groups = Array.prototype.slice.call(document.querySelectorAll("[data-group]"));
+    box.addEventListener("input", function () {
+      var q = box.value.trim().toLowerCase();
+      rows.forEach(function (row) {
+        row.hidden = q !== "" && row.dataset.search.indexOf(q) === -1;
+      });
+      groups.forEach(function (group) {
+        var visible = Array.prototype.slice.call(group.querySelectorAll("tr[data-search]"))
+          .some(function (row) { return !row.hidden; });
+        group.hidden = q !== "" && !visible;
+      });
+    });
+  }
+</script>
+"""
+
+
+def _head(title: str, stylesheet: str) -> str:
+    return (f"<title>{_e(title)}</title>\n"
+            '<meta name="claude:viewport-fit-sides" content="cover">\n'
+            '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?'
+            'family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap">\n'
+            f'<link rel="stylesheet" href="{_e(stylesheet)}">\n')
+
+
+def _bar(label: str, penalty: float, cap: float, grade: str) -> str:
+    pct = 0 if cap == 0 else min(100, round(penalty / cap * 100))
+    return (f'<div class="bar"><span>{_e(label)}</span>'
+            f'<span class="track"><span class="fill {grade}" style="width:{pct}%"></span></span>'
+            f'<span class="val">−{penalty:.1f}</span></div>')
+
+
+def _owner_card(owner: Owner) -> str:
+    s = owner.score()
+    docs = len(owner.scored)
+    extra = len(owner.documents) - docs
+    tags = []
+    if owner.central:
+        tags.append('<span class="chip">centrale lijsten</span>')
+    if owner.only_test:
+        tags.append('<span class="chip">alleen testmap</span>')
+    elif extra:
+        tags.append(f'<span class="chip">+{extra} in testmap</span>')
+    bars = (_bar("foutdichtheid", s.density_penalty, DENSITY_CAP, s.grade)
+            + _bar("soorten fouten", s.breadth_penalty, BREADTH_CAP, s.grade)
+            + _bar("id-botsingen", s.identity_penalty, IDENTITY_CAP, s.grade))
+    return (f'<div class="owner"><div class="score {s.grade}">{s.value:.1f}<small>/ 10</small></div><div>'
+            f'<div class="owner-head"><h3><a href="#{_e(slug(owner.code))}">{_e(owner.code)}</a></h3>'
+            f'{"".join(tags)}<span class="sub">{docs} bestand{"en" if docs != 1 else ""} · '
+            f'{_size(owner.size_bytes)} · {_num(owner.errors)} fouten ({s.density:.0f}/MB) · '
+            f'{s.classes} soorten · {_num(s.conflicts)} id-botsingen · '
+            f'{_num(owner.warnings)} waarschuwingen</span></div>'
+            f'<div class="bars">{bars}</div></div></div>')
+
+
+def _doc_row(doc: Document) -> str:
+    search = _e(" ".join([doc.owner, doc.name, *(r["rule"] for r in doc.results)]).lower())
+    state = "err" if doc.errors or doc.fatal else "ok"
+    chips = "".join(f'<span class="chip">{_e(c)}</span>' for c in
+                    [*doc.declared_versions, *( [doc.location_system] if doc.location_system else [])])
+    return (f'<tr data-search="{search}"><td class="file">'
+            f'<a href="{_e(doc.page)}">{_e(doc.short_name)}</a> {chips}</td>'
+            f'<td class="n">{_size(doc.size_bytes)}</td>'
+            f'<td class="n"><span class="chip {state}">{_num(doc.errors)}</span></td>'
+            f'<td class="n">{_num(doc.warnings)}</td>'
+            f'<td class="n">{_num(len(doc.results))}</td></tr>')
+
+
+def _conflict_rows(conflicts: list[dict], with_owners: bool = False) -> str:
+    rows = []
+    for c in conflicts:
+        owners = f'<td class="meta">{_e(", ".join(c.get("owners", [])))}</td>' if with_owners else ""
+        rows.append(f'<tr><td class="rule"><code>{_e(c["id"])}</code></td>'
+                    f'<td class="n">{c["objects"]}</td>{owners}'
+                    f'<td class="rule meta">{_e(", ".join(c.get("deliveries", [])))}</td></tr>')
+    return "".join(rows)
+
+
+def render_index(corpus: Corpus, stylesheet: str = "style.css") -> str:
+    generated = datetime.now(timezone.utc).strftime("%d-%m-%Y %H:%M UTC")
+    rule_rows = "".join(
+        f'<tr><td class="n"><span class="sev {_e(sev)}">{"E" if sev == "error" else "W"}</span></td>'
+        f'<td class="rule">{_e(_rule_label(rule))}</td>'
+        f'<td class="meta">{_e(_layer(rule))}</td>'
+        f'<td class="n">{_num(files)}</td><td class="n">{_num(count)}</td></tr>'
+        for rule, sev, files, count in corpus.rules)
+    owner_tables = "".join(
+        f'<section data-group id="{_e(slug(o.code))}"><h2>{_e(o.code)} '
+        f'<span class="meta">score {o.score().value:.1f} · {len(o.documents)} '
+        f'document{"en" if len(o.documents) != 1 else ""}</span></h2>'
+        '<div class="scroll"><table><thead><tr><th>bestand</th><th class="n">omvang</th>'
+        '<th class="n">fouten</th><th class="n">waarsch.</th><th class="n">klassen</th>'
+        '</tr></thead><tbody>'
+        + "".join(_doc_row(d) for d in sorted(o.documents, key=lambda d: -d.errors))
+        + "</tbody></table></div></section>"
+        for o in corpus.owners)
+    schemas = sorted({s for d in corpus.documents for s in d.schemas})
+    versions = sorted({v for d in corpus.documents for v in d.declared_versions})
+    docs, size, errors, warnings = corpus.totals(corpus.current)
+    a_docs, a_size, a_errors, _ = corpus.totals(corpus.archive)
+    failing = sum(1 for d in corpus.current if d.errors)
+    archive_line = (f'<p class="meta">daarnaast {_num(a_docs)} historische snapshots in de testmap '
+                    f'van NDOV ({_size(a_size)}, {_num(a_errors)} fouten), buiten de cijfers '
+                    f'hierboven en buiten de scores</p>' if a_docs else "")
+
+    return _head("NeTEx-NL datakwaliteit", stylesheet) + f"""<div class="wrap">
+  <p class="meta">NDOV Loket · gegenereerd {generated}</p>
+  <h1>NeTEx-NL datakwaliteit</h1>
+  <p>Alle NeTEx-leveringen op data.ndovloket.nl, gevalideerd tegen het officiële CEN NeTEx-schema,
+  het NL-profielschema van de gedeclareerde profielversie, en de bedrijfsregels uit de
+  BISON-specificaties.</p>
+
+  <div class="facts">
+    <div class="fact"><b>{_num(docs)}</b><span>huidige leveringen</span></div>
+    <div class="fact"><b>{_size(size)}</b><span>XML gevalideerd</span></div>
+    <div class="fact"><b>{_num(errors)}</b><span>fouten</span></div>
+    <div class="fact"><b>{_num(warnings)}</b><span>waarschuwingen</span></div>
+    <div class="fact"><b>{_num(len(corpus.own_conflicts))}</b><span>id's voor meer dan één object</span></div>
+    <div class="fact"><b>{failing}</b><span>leveringen met fouten</span></div>
+  </div>
+  {archive_line}
+
+  <h2>Score per organisatie</h2>
+  <p>Begint op 10, met aftrek voor foutdichtheid (fouten per MB), het aantal verschillende soorten
+  fouten en id's die meer dan één object benoemen — alle drie logaritmisch, met een maximum van
+  −5, −3 en −2. Waarschuwingen tellen niet mee: dat zijn conventies en versieverschillen. De score
+  gaat over de huidige leveringen; de historische snapshots in de testmap van NDOV staan er los van.</p>
+  <div class="board">{"".join(_owner_card(o) for o in corpus.owners)}</div>
+
+  <h2>Alle bevindingsklassen <span class="meta">{_num(len(corpus.rules))}</span></h2>
+  <p>Elke regel en schemamelding die ergens in het corpus afgaat, met het aantal documenten waarin
+  die voorkomt en het totale aantal keren.</p>
+  <div class="scroll"><table>
+    <thead><tr><th class="n"></th><th>bevinding</th><th>laag</th><th class="n">documenten</th>
+    <th class="n">aantal</th></tr></thead>
+    <tbody>{rule_rows}</tbody>
+  </table></div>
+
+  <h2>Id's die meer dan één object benoemen <span class="meta">{_num(len(corpus.own_conflicts))}</span></h2>
+  <p>Een NeTEx-id hoort één object te identificeren. Deze id's worden door hun eigen codespace voor
+  verschillende objecten gebruikt — vergeleken is de nieuwste levering van elke partitie.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>id</th><th class="n">objecten</th><th>partities</th></tr></thead>
+    <tbody>{_conflict_rows(corpus.own_conflicts) or '<tr><td colspan="3">Geen.</td></tr>'}</tbody>
+  </table></div>
+
+  <h2>Afwijkende kopieën van andermans objecten
+    <span class="meta">{_num(len(corpus.copy_conflicts))}</span></h2>
+  <p>Het profiel staat toe dat een levering centraal beheerde objecten meelevert (§12.1). Deze
+  objecten zijn door een andere partij gekopieerd en wijken inhoudelijk af van het origineel —
+  bijvoorbeeld een ingekorte DOVA-tariefzone in de levering van een vervoerder. Geen
+  id-hergebruik, en ze tellen niet mee in de score.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>id</th><th class="n">versies</th><th>partijen</th><th>partities</th></tr></thead>
+    <tbody>{_conflict_rows(corpus.copy_conflicts, with_owners=True)
+            or '<tr><td colspan="4">Geen.</td></tr>'}</tbody>
+  </table></div>
+
+  <h2>Documenten per organisatie</h2>
+  <p>Elk bestand heeft een eigen pagina met al zijn bevindingen en een link naar het origineel op
+  NDOV Loket.</p>
+  <input class="filter" type="search" placeholder="Filter op bestand, organisatie of regel…"
+         autocomplete="off" aria-label="Filter documenten">
+  {owner_tables}
+
+  <div class="note"><b>Gevalideerd tegen:</b> {_e(", ".join(schemas) or "geen schema")} ·
+  <b>gedeclareerde profielversies:</b> {_e(", ".join(versions) or "onbekend")}. Waar een levering
+  profielversie 9.3.0 declareert gelden de regels van 9.3.0: coördinaten in Rijksdriehoek
+  (EPSG:28992) zijn daar correct, vanaf 9.4.0 niet meer.</div>
+
+  <footer>netex-nl-validator · validatietijd {corpus.elapsed / 60:.0f} min</footer>
+</div>
+{FILTER_SCRIPT}"""
+
+
+def render_document(doc: Document, stylesheet: str = "../style.css", index: str = "../index.html") -> str:
+    rows = "".join(
+        f'<tr><td class="n"><span class="sev {_e(r["severity"])}">{_num(r["count"])}×</span></td>'
+        f'<td class="rule">{_e(_rule_label(r["rule"]))}'
+        + (f' <span class="chip">{_e(r["title"])}</span>' if r.get("title") else "")
+        + "".join(f'<span class="msg">{_e(s["message"])}'
+                  + (f' <i>regel {_num(s["line"])}</i>' if s.get("line") else "")
+                  + (f' <i>{_e(s["id"])}</i>' if s.get("id") else "") + "</span>"
+                  for s in r.get("samples", []))
+        + f'</td><td class="meta">{_e(_layer(r["rule"]))}</td></tr>'
+        for r in doc.findings)
+    chips = "".join(f'<span class="chip">{_e(c)}</span>' for c in filter(None, [
+        *doc.profiles, *(f"profiel {v}" for v in doc.declared_versions),
+        doc.location_system, *doc.schemas]))
+    source = f'<a href="{_e(doc.url)}" rel="noreferrer">{_e(doc.url)}</a>' if doc.url else _e(doc.name)
+    fatal = f'<p class="msg">{_e(doc.fatal)}</p>' if doc.fatal else ""
+    return _head(f"{doc.short_name} · NeTEx-NL", stylesheet) + f"""<div class="wrap">
+  <a class="back" href="{_e(index)}">← alle organisaties</a>
+  <p class="meta">{_e(doc.owner)}</p>
+  <h1>{_e(doc.short_name)}</h1>
+  <p>Bron: {source}</p>
+  <p>{chips}</p>
+  {fatal}
+  <div class="facts">
+    <div class="fact"><b>{_num(doc.errors)}</b><span>fouten</span></div>
+    <div class="fact"><b>{_num(doc.warnings)}</b><span>waarschuwingen</span></div>
+    <div class="fact"><b>{_num(len(doc.results))}</b><span>bevindingsklassen</span></div>
+    <div class="fact"><b>{_size(doc.size_bytes)}</b><span>XML</span></div>
+    <div class="fact"><b>{doc.seconds:.1f}s</b><span>validatietijd</span></div>
+  </div>
+  <h2>Alle bevindingen</h2>
+  <p>De aantallen zijn volledig; per bevindingsklasse zijn de eerste voorbeelden bewaard, met
+  regelnummer en element-id.</p>
+  <div class="scroll"><table>
+    <thead><tr><th class="n">aantal</th><th>bevinding</th><th>laag</th></tr></thead>
+    <tbody>{rows or '<tr><td colspan="3">Geen bevindingen.</td></tr>'}</tbody>
+  </table></div>
+  <footer>netex-nl-validator</footer>
+</div>"""
+
+
+def write_site(corpus: Corpus, out_dir: Path) -> Path:
+    """Write index.html, style.css and one page per document under d/. Returns the index path."""
+    out_dir = Path(out_dir)
+    (out_dir / DOC_DIR).mkdir(parents=True, exist_ok=True)
+    (out_dir / "style.css").write_text(STYLE, encoding="utf-8")
+    index = out_dir / "index.html"
+    index.write_text(render_index(corpus), encoding="utf-8")
+    for doc in corpus.documents:
+        (out_dir / doc.page).write_text(render_document(doc), encoding="utf-8")
+    return index
+
+
+def write_site_from_payloads(payloads: list[dict], out_dir: Path,
+                             supersede: tuple[str, ...] = ()) -> Path:
+    return write_site(build(payloads, supersede), out_dir)
+
+
+def load(path: Path) -> dict:
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+

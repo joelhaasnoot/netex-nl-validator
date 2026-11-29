@@ -1,0 +1,418 @@
+from __future__ import annotations
+
+import gzip
+import os
+import zipfile
+from pathlib import Path
+
+import pytest
+
+from netex_nl_validator.loader import delivery_key
+from netex_nl_validator.validate import Options, validate_path
+
+from .conftest import FROM, TO, VALID_DRG, _d, run, variant
+
+
+def rules_hit(report) -> set[str]:
+    return set(report.results)
+
+
+def test_valid_document_passes_schema_and_business_rules():
+    report = run(VALID_DRG, xsd="profile")
+    assert report.profiles == ["DRG"]
+    assert rules_hit(report) == set(), {k: r.samples for k, r in report.results.items()}
+
+
+def test_valid_document_passes_the_constraints_schema():
+    # 'constraints' additionally enforces the in-document key/keyref relations.
+    report = run(VALID_DRG, xsd="profile", xsd_kind="constraints")
+    # Every remaining complaint is a keyref to a centrally maintained object (BISON TypeOfFrame /
+    # TypeOfService) that the spec allows to be left out of the delivery -- the reason the default
+    # is the plain schema plus the Algemeen.Referenties rule.
+    assert all("keyref" in k for k in report.results), {k: r.count for k, r in report.results.items()}
+
+
+@pytest.mark.parametrize(("old", "new", "rule"), [
+    # Algemeen
+    ('id="NL:TST:Line:1"', 'id="TST:Line:1"', "DRG.Algemeen.Elementidentificatie.A"),
+    ('<RoutePoint id="NL:TST:RoutePoint:A" version="1">', '<RoutePoint id="NL:TST:RoutePoint:A" version="v1">',
+     "DRG.Algemeen.Elementidentificatie.A"),
+    ('ref="NL:TST:Operator:TST"', 'ref="NL:TST:Operator:Onbekend"', "DRG.Algemeen.Referenties"),
+    ('nameOfRefClass="RoutePoint" version="1" ref="NL:TST:RoutePoint:A"',
+     'nameOfRefClass="RoutePoint" version="1" ref="NL:TST:ScheduledStopPoint:A"', "DRG.Algemeen.Referenties"),
+    ('<RoutePoint id="NL:TST:RoutePoint:B" version="1">', '<RoutePoint id="NL:TST:RoutePoint:A" version="1">',
+     "DRG.Algemeen.Uniekheid"),
+    ("<gml:pos>52.010000 5.000000</gml:pos></Location></RoutePoint>",
+     "<gml:pos>155000 463000</gml:pos></Location></RoutePoint>", "DRG.GML.pos.A"),
+    ('<Line id="NL:TST:Line:1" version="1">',
+     '<Line id="NL:TST:Line:1" version="1" responsibilitySetRef="NL:DOVA:ResponsibilitySet:X">',
+     "DRG.Algemeen.Concessiegebonden-vervoer.A"),
+    # CompositeFrame
+    # An older profile version is reported once, and makes the other frames inconsistent with it.
+    ('ref="NL:BISON:TypeOfFrame:NL_TT_BASELINE" version="9.4.0"',
+     'ref="NL:BISON:TypeOfFrame:NL_TT_BASELINE" version="9.3.0"', "DRG.Levering.Profielversie"),
+    ('ref="NL:BISON:TypeOfFrame:NL_TT_RESOURCE" version="9.4.0"',
+     'ref="NL:BISON:TypeOfFrame:NL_TT_RESOURCE" version="9.2.0"', "DRG.ResourceFrame.TypeOfFrameRef"),
+    ('ref="NL:BISON:TypeOfFrame:NL_TT_SERVICE"', 'ref="NL:BISON:TypeOfFrame:NL_TT_INFRA"',
+     "DRG.ServiceFrame.TypeOfFrameRef"),
+    (f"<ToDate>{_d(TO)}</ToDate></ValidBetween>", f"<ToDate>{FROM.isoformat()}T12:00:00</ToDate></ValidBetween>",
+     "DRG.CompositeFrame.ValidBetween.C"),
+    ("<DefaultLocationSystem>EPSG:4326", "<DefaultLocationSystem>EPSG:28992", "DRG.CompositeFrame.FrameDefaults.E"),
+    ('<DefaultCodespaceRef ref="NL:BISON:Codespace:TST"/>', '<DefaultCodespaceRef ref="TST"/>',
+     "DRG.CompositeFrame.FrameDefaults.A"),
+    ('<ServiceCalendarFrame id="NL:TST:ServiceCalendarFrame:1" version="1">',
+     '<ServiceCalendarFrame id="NL:TST:ServiceCalendarFrame:1" version="1"><!-- -->', None),
+    # ServiceFrame
+    ("<Distance>1200</Distance>\n              <gml:LineString", "<Distance>200</Distance>\n              <gml:LineString",
+     "DRG.ServiceFrame.RouteLink.A"),
+    ("<gml:posList>52.000000 5.000000", "<gml:posList>52.100000 5.000000", "DRG.ServiceFrame.RouteLink.B"),
+    ('<PrivateCode type="LinePlanningNumber">1</PrivateCode>', '<PrivateCode type="LinePlanningNumber"></PrivateCode>',
+     "DRG.ServiceFrame.Line.C"),
+    ("<TransportSubmode><BusSubmode>localBus", "<TransportSubmode><BusSubmode>cityTram",
+     "DRG.ServiceFrame.Line.B"),
+    (variant(16), "", "DRG.ServiceFrame.DestinationDisplayVariant.A"),
+    (variant(16), variant(16, "Een veel te lange bestemming"), "DRG.ServiceFrame.DestinationDisplayVariant.B"),
+    ("<MaxLength>NL:BISON:DisplayTextLength:24</MaxLength>", "<MaxLength>24</MaxLength>",
+     "DRG.ServiceFrame.DestinationDisplayVariant.Extensions.A"),
+    ('<PrivateCode type="UserStopCode">1001</PrivateCode>', "", "DRG.ServiceFrame.ScheduledStopPoint.A"),
+    ('<QuayRef version="any" ref="NL:CHB:Quay:1002"/>', "", "DRG.ServiceFrame.PassengerStopAssignment.A"),
+    ('<ScheduledStopPointRef version="1" ref="NL:TST:ScheduledStopPoint:B"/>\n              <QuayRef',
+     '<ScheduledStopPointRef version="1" ref="NL:TST:ScheduledStopPoint:A"/>\n              <QuayRef',
+     "DRG.ServiceFrame.PassengerStopAssignment.B"),
+    ('<FromPointRef nameOfRefClass="ScheduledStopPoint" version="1"', '<FromPointRef version="1"',
+     "DRG.ServiceFrame.TimingLink.A"),
+    ("<IsWaitPoint>true</IsWaitPoint>", "", "DRG.ServiceFrame.StopPointInJourneyPattern.A"),
+    ("<ForAlighting>false</ForAlighting>", "<ForAlighting>true</ForAlighting><ForBoarding>false</ForBoarding>",
+     "DRG.ServiceFrame.StopPointInJourneyPattern.C"),
+    ("<ForBoarding>false</ForBoarding>\n", "<ForBoarding>true</ForBoarding><ForAlighting>false</ForAlighting>\n",
+     "DRG.ServiceFrame.StopPointInJourneyPattern.D"),
+    ('<OnwardTimingLinkRef version="1" ref="NL:TST:TimingLink:AB"/>', "",
+     "DRG.ServiceFrame.StopPointInJourneyPattern.E"),
+    ("<RunTime>PT120S</RunTime>", "<RunTime>PT0S</RunTime>", "DRG.ServiceFrame.JourneyRunTime.B"),
+    # TimetableFrame
+    ("<ValidDayBits>1111100000</ValidDayBits>", "<ValidDayBits>11111</ValidDayBits>",
+     "DRG.TimetableFrame.AvailabilityCondition.B"),
+    ("<ValidDayBits>0000011111</ValidDayBits>", "<ValidDayBits>0000111111</ValidDayBits>",
+     "DRG.TimetableFrame.ServiceJourney.E"),
+    ('<PrivateCode type="JourneyNumber">1</PrivateCode>', "", "DRG.TimetableFrame.ServiceJourney.D"),
+    ('<validityConditions><AvailabilityConditionRef version="1" ref="NL:TST:AvailabilityCondition:1"/>'
+     '</validityConditions>', "", "DRG.TimetableFrame.ServiceJourney.B"),
+])
+def test_mutation_triggers_rule(old, new, rule):
+    assert old in VALID_DRG, old
+    report = run(VALID_DRG.replace(old, new, 1))
+    if rule is None:
+        assert rules_hit(report) == set()
+    else:
+        assert rule in rules_hit(report), rules_hit(report)
+
+
+def test_overlapping_availability_on_one_journey():
+    xml = VALID_DRG.replace(
+        '<AvailabilityConditionRef version="1" ref="NL:TST:AvailabilityCondition:1"/>',
+        '<AvailabilityConditionRef version="1" ref="NL:TST:AvailabilityCondition:1"/>'
+        '<AvailabilityConditionRef version="1" ref="NL:TST:AvailabilityCondition:1b"/>', 1).replace(
+        "</contentValidityConditions>",
+        f"""<AvailabilityCondition id="NL:TST:AvailabilityCondition:1b" version="1">
+              <FromDate>{_d(FROM)}</FromDate><ToDate>{_d(TO)}</ToDate><ValidDayBits>1000000000</ValidDayBits>
+            </AvailabilityCondition></contentValidityConditions>""")
+    assert "DRG.TimetableFrame.ServiceJourney.F" in rules_hit(run(xml))
+
+
+def test_timing_links_of_pattern_and_run_times_must_match():
+    xml = VALID_DRG.replace('<TimingLinkRef version="1" ref="NL:TST:TimingLink:AB"/>',
+                            '<TimingLinkRef version="1" ref="NL:TST:TimingLink:XY"/>')
+    assert "DRG.TimetableFrame.ServiceJourney.G" in rules_hit(run(xml))
+
+
+def _rd(xml: str) -> str:
+    """The same delivery expressed in Rijksdriehoek (EPSG:28992) metres."""
+    return (xml.replace("EPSG:4326", "EPSG:28992")
+            .replace("52.000000 5.000000", "155000 463000").replace("52.010000 5.000000", "155000 464100")
+            .replace("52.005000 5.001000", "155050 463500"))
+
+
+def test_rd_coordinates_are_valid_up_to_profile_9_3():
+    # RD was the profile's coordinate system until 9.4.0 ("Gebruik van coordinaten gewijzigd naar
+    # WGS-84"), so a 9.3 delivery in RD must pass both the CRS rule and the coordinate rules.
+    hit = rules_hit(run(_rd(VALID_DRG).replace('version="9.4.0"', 'version="9.3.0"')))
+    # Only the "this is a 9.3.0 delivery" note remains, as a warning.
+    assert hit == {"DRG.Levering.Profielversie"}, hit
+    assert run(VALID_DRG).results == {}  # a 9.4.0 delivery says nothing about its version
+
+
+def test_rd_coordinates_are_rejected_from_profile_9_4():
+    # Under 9.4 the coordinate system itself is the error; the values match what it declares,
+    # so the per-coordinate rules stay quiet instead of repeating it thousands of times.
+    hit = rules_hit(run(_rd(VALID_DRG)))
+    assert "DRG.CompositeFrame.FrameDefaults.E" in hit
+    assert "DRG.GML.pos.A" not in hit and "DRG.GML.posList.A" not in hit
+
+
+def test_coordinates_must_match_the_declared_system():
+    # Declares WGS-84 but carries RD values: that is a coordinate error, in any profile version.
+    mixed = VALID_DRG.replace("52.000000 5.000000", "155000 463000")
+    hit = rules_hit(run(mixed))
+    assert "DRG.GML.pos.A" in hit and "DRG.GML.posList.A" in hit
+
+
+def test_geometry_rules_measure_metres_in_projected_coordinates():
+    rd = _rd(VALID_DRG).replace('version="9.4.0"', 'version="9.3.0"')
+    assert "DRG.ServiceFrame.RouteLink.A" not in rules_hit(run(rd))
+    short = rd.replace("<Distance>1200</Distance>\n              <gml:LineString",
+                       "<Distance>900</Distance>\n              <gml:LineString")
+    assert "DRG.ServiceFrame.RouteLink.A" in rules_hit(run(short))
+
+
+def test_poslist_needs_pairs():
+    odd = VALID_DRG.replace("<gml:posList>52.000000 5.000000 52.005000 5.001000 52.010000 5.000000</gml:posList>",
+                            "<gml:posList>52.000000 5.000000 52.005000</gml:posList>")
+    assert "DRG.GML.posList.A" in rules_hit(run(odd))
+
+
+def test_references_resolve_against_central_lists():
+    from netex_nl_validator import reference
+    xml = VALID_DRG.replace('ref="NL:CHB:Quay:1002"', 'ref="NL:CHB:Quay:bestaat-niet"')
+    assert "DRG.Algemeen.Referenties" not in rules_hit(run(xml))  # CHB list not loaded: cannot judge
+    central = {"NL:CHB:Quay:1001", "NL:BISON:TypeOfService:Standaard", "NL:BISON:Codespace:TST"} | {
+        f"NL:BISON:TypeOfFrame:NL_TT_{k}" for k in ("BASELINE", "RESOURCE", "SERVICE", "TIMETABLE", "CALENDAR")}
+    reference.set_reference_ids(frozenset(central))
+    try:
+        report = run(xml)
+        assert report.results["DRG.Algemeen.Referenties"].count == 1
+        assert "bestaat-niet" in report.results["DRG.Algemeen.Referenties"].samples[0].message
+    finally:
+        reference.set_reference_ids(frozenset())
+
+
+def test_rule_filters():
+    bad = VALID_DRG.replace('<PrivateCode type="UserStopCode">1001</PrivateCode>', "")
+    assert rules_hit(run(bad, only={"DRG.ServiceFrame.Line"})) == set()
+    assert rules_hit(run(bad, skip={"DRG.ServiceFrame.ScheduledStopPoint"})) == set()
+
+
+def test_xsd_errors_are_aggregated():
+    # One bucket per distinct schema complaint, with a count -- not one entry per element.
+    report = run(VALID_DRG.replace("<Monitored>true</Monitored>", "<Monitored>soms</Monitored>"), xsd="profile")
+    boolean = [r for r in report.results.values() if "boolean" in r.rule_id]
+    assert len(boolean) == 1 and boolean[0].count == 1
+    assert boolean[0].rule_id.startswith("profiel 9.4.0:")   # the layer is part of the bucket name
+
+
+def test_delivery_is_validated_against_its_own_schema_version():
+    rd93 = _rd(VALID_DRG).replace('version="9.4.0"', 'version="9.3.0"')
+    report = run(rd93, xsd="profile")
+    # 9.3.0 is an RD-based profile, and its own schema says so: nothing to report but the version.
+    assert report.schemas == ["profiel 9.3.0"]
+    assert not report.errors, {k: v.count for k, v in report.results.items() if v.severity == "error"}
+    assert rules_hit(report) == {"DRG.Levering.Profielversie"}
+
+
+def test_schema_version_can_be_forced():
+    from netex_nl_validator.xsd import VERSION_RULE
+    rd93 = _rd(VALID_DRG).replace('version="9.4.0"', 'version="9.3.0"')
+    # Asking what 9.4.0 makes of a 9.3.0 delivery: the fixed version/CRS values cannot match, and
+    # those are collapsed into one warning instead of an error per element.
+    report = run(rd93, xsd="profile", profile_version="9.4.0")
+    assert report.schemas == ["profiel 9.4.0"]
+    assert VERSION_RULE in report.results
+    bucket = report.results[VERSION_RULE]
+    assert bucket.severity == "warning" and bucket.count >= 6   # 5 frames + DefaultLocationSystem
+
+
+def test_older_profile_falls_back_to_the_oldest_bundle():
+    report = run(_rd(VALID_DRG).replace('version="9.4.0"', 'version="9.2.4"'), xsd="profile")
+    assert report.schemas == ["profiel 9.3.0"]
+    assert report.declared_versions == ["9.2.4"]
+
+
+def test_netex_layer_shows_where_the_profile_is_not_a_subset():
+    # The NL profile is meant to be a subset of NeTEx, so a conforming delivery must be valid NeTEx.
+    # It is not: the profile adds a privateCodes container and renames TypeOfFuel to FuelType.
+    report = run(VALID_DRG, xsd="netex")
+    assert report.schemas == ["NeTEx 1.1"]
+    rejected = {m.split("'")[1] for m in (r.samples[0].message for r in report.results.values())
+                if m.startswith("Element '")}
+    assert {"privateCodes", "FuelType"} <= rejected, rejected
+
+
+def test_both_layers_are_reported_separately():
+    report = run(VALID_DRG, xsd="both")
+    assert report.schemas == ["NeTEx 1.1", "profiel 9.4.0"]
+    # The profile schema accepts this delivery; the official NeTEx schema does not.
+    assert not any(k.startswith("profiel") for k in report.results)
+    assert any(k.startswith("NeTEx 1.1") for k in report.results)
+
+
+def test_reads_gzip_and_zip(tmp_path):
+    gz = tmp_path / "levering.xml.gz"
+    gz.write_bytes(gzip.compress(VALID_DRG.encode()))
+    zp = tmp_path / "levering.zip"
+    with zipfile.ZipFile(zp, "w") as zf:
+        zf.writestr("a.xml", VALID_DRG)
+        zf.writestr("b.xml", "<niet-well-formed>")
+        zf.writestr("leesmij.txt", "genegeerd")
+    (r_gz,) = validate_path(str(gz), Options(xsd=None))
+    assert r_gz.fatal is None and not r_gz.errors and r_gz.size_bytes == len(VALID_DRG.encode())
+    r_a, r_b = validate_path(str(zp), Options(xsd=None))
+    assert r_a.member == "a.xml" and not r_a.errors
+    assert r_b.member == "b.xml" and r_b.fatal
+
+
+def test_vehicle_profile_detected():
+    xml = VALID_DRG.replace("NL_TT_BASELINE", "NL_VEHICLES")
+    assert run(xml).profiles == ["VEH"]
+
+
+def test_flex_profile_rules():
+    flex = VALID_DRG.replace("<ServiceCalendarFrame", """<SiteFrame id="NL:TST:SiteFrame:1" version="1">
+          <TypeOfFrameRef ref="NL:BISON:TypeOfFrame:NL_TT_SITE" version="9.4.0"/></SiteFrame><ServiceCalendarFrame""")
+    report = run(flex)
+    assert report.profiles == ["FLEX"]
+    # Two stops, first boarding-only, last alighting-only: valid flex pattern.
+    assert not any(k.startswith("FLEX.ServiceFrame.StopPointInJourneyPattern") for k in report.results)
+    three = flex.replace("</pointsInSequence>\n            </ServiceJourneyPattern>", """
+                <StopPointInJourneyPattern id="NL:TST:StopPointInJourneyPattern:AB-3" version="1" order="3">
+                  <ScheduledStopPointRef version="1" ref="NL:TST:ScheduledStopPoint:B"/>
+                </StopPointInJourneyPattern></pointsInSequence>
+            </ServiceJourneyPattern>""")
+    hit = rules_hit(run(three))
+    assert "FLEX.ServiceFrame.ServiceJourneyPattern.A" in hit
+    assert "FLEX.ServiceFrame.StopPointInJourneyPattern.C" in hit
+
+
+def test_global_id_uniqueness(tmp_path):
+    from netex_nl_validator.globalids import GlobalIdIndex
+    from netex_nl_validator.validate import Options, validate_path
+
+    def write(name: str, notice3: str, mtime: int) -> Path:
+        p = tmp_path / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(VALID_DRG.replace("</lines>", f"""</lines>
+          <notices><Notice id="NL:TST:Notice:3" version="1"><Text>{notice3}</Text></Notice></notices>"""))
+        os.utime(p, (mtime, mtime))
+        return p
+
+    # Two partitions of one operator, each with its own NL:TST:Notice:3, plus a newer publication
+    # of the first partition in which the text changed.
+    files = [write("a/NeTEx_TST_AAA_20260101.xml", "Rijdt niet op zondag", 1),
+             write("a/NeTEx_TST_AAA_20260202.xml", "Rijdt niet op zondag en zaterdag", 2),
+             write("a/NeTEx_TST_BBB_20260101.xml", "Reserveer vooraf", 1)]
+    opts = Options(xsd="none", rules=False, collect_ids=True)
+    with GlobalIdIndex(tmp_path / "idx") as index:
+        for f in files:
+            (report,) = validate_path(str(f), opts)
+            key = "/".join(delivery_key(f)[1])
+            index.add(report.name, key, "TST", f.stat().st_mtime, report.ids)
+        conflicts = {c.element_id: c for c in index.conflicts()}
+    # The two partitions disagree about Notice:3 -> reported once, naming both deliveries.
+    assert "NL:TST:Notice:3" in conflicts, sorted(conflicts)
+    assert conflicts["NL:TST:Notice:3"].objects == 2
+    # Published by its own codespace, so it is id reuse rather than a copy of someone else's object.
+    assert conflicts["NL:TST:Notice:3"].kind == "own"
+    assert len(conflicts["NL:TST:Notice:3"].occurrences) == 2
+    # Everything else is shared verbatim between the files, so nothing else conflicts; and the
+    # changed text within partition AAA over time is versioning, not a clash.
+    assert set(conflicts) == {"NL:TST:Notice:3"}
+
+
+def test_latest_per_delivery(tmp_path):
+    from netex_nl_validator.loader import delivery_key, latest_per_delivery
+    names = [
+        "cxx/NeTEx_CXX_AML_20260918_2026-09-21_202600222_9.3.0.xml.gz",
+        "cxx/NeTEx_CXX_AML_20260922_2026-09-25_202600225_9.3.0.xml.gz",
+        "cxx/NeTEx_CXX_ANF_20260922_2026-09-23_202600119_9.3.0.xml.gz",
+        "cxx/NeTEx_CXX_vehicles_20260920_2026028.xml.gz",
+        "ebs/NeTEx_EBS_ZW_20260906T162600_20260920_20261212.xml.gz",
+        "arr/NeTEx_ARR_NL_20260918_20260918_1407.xml.gz",
+        "test/arr/NeTEx_ARR_NL_20251214_20251213_2205.xml.gz",
+        "test/arr/NeTEx_ARR_NL_20260901_20260901_2200.xml.gz",
+    ]
+    files = []
+    for i, n in enumerate(names):
+        p = tmp_path / n
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(b"x")
+        os.utime(p, (i, i))  # later in the list == more recent
+        files.append(p)
+    # The two AML deliveries share a key; vehicles, ANF and the two ARR directories do not.
+    assert delivery_key(files[0]) == delivery_key(files[1])
+    assert len({delivery_key(f) for f in files}) == 6
+    latest = {f.name for f in latest_per_delivery(files)}
+    assert "NeTEx_CXX_AML_20260922_2026-09-25_202600225_9.3.0.xml.gz" in latest
+    assert "NeTEx_CXX_AML_20260918_2026-09-21_202600222_9.3.0.xml.gz" not in latest
+    assert "NeTEx_ARR_NL_20260901_20260901_2200.xml.gz" in latest   # newest in test/arr
+    assert "NeTEx_ARR_NL_20260918_20260918_1407.xml.gz" in latest   # arr/ is a separate delivery
+    assert len(latest) == 6
+
+
+def test_html_report_scores_and_links(tmp_path):
+    from netex_nl_validator import htmlreport
+
+    payload = {
+        "elapsed_seconds": 12.0,
+        "global_id_conflicts": {
+            "total": 3, "by_codespace": {"EBS": 2},
+            "conflicts": [
+                {"id": "NL:EBS:Notice:3", "objects": 3, "kind": "own", "codespace": "EBS",
+                 "owners": ["EBS"], "deliveries": ["ebs/ijv", "ebs/zw"], "documents": ["a", "b"]},
+                {"id": "NL:DOVA:TariffZone:1011", "objects": 2, "kind": "copy", "codespace": "DOVA",
+                 "owners": ["DOVA", "QBUZZ"], "deliveries": ["enum", "qbuzz/gd"],
+                 "documents": ["c", "d"]}]},
+        "documents": [
+            {"file": "data/ebs/NeTEx_EBS_ZW_20261125T114800.xml.gz", "profiles": ["DRG"],
+             "declared_versions": ["9.3.0"], "location_system": "EPSG:28992", "schemas": ["NeTEx 1.1"],
+             "size_bytes": 2 * 1024 * 1024, "seconds": 1.0, "fatal": None, "errors": 20, "warnings": 3,
+             "results": [{"rule": "DRG.ServiceFrame.Via.A", "severity": "error", "title": "t", "count": 20,
+                          "samples": [{"line": 42, "id": "NL:EBS:X", "message": "Via Name 'via Y'"}]}]},
+            {"file": "data/wsf/NeTEx_WSF_WSF_20260905.xml.gz", "profiles": ["DRG"],
+             "declared_versions": ["9.3.0"], "location_system": "EPSG:28992", "schemas": ["NeTEx 1.1"],
+             "size_bytes": 1024 * 1024, "seconds": 0.2, "fatal": None, "errors": 0, "warnings": 0,
+             "results": []},
+        ],
+    }
+    corpus = htmlreport.build([payload])
+    scores = {o.code: o.score() for o in corpus.owners}
+    assert scores["WSF"].value == 10.0                      # no errors, no clashes
+    assert 0 < scores["EBS"].value < 10
+    assert scores["EBS"].conflicts == 2 and scores["EBS"].identity_penalty > 0
+    # A copy of another party's object is not counted against the copier.
+    assert [c["id"] for c in corpus.own_conflicts] == ["NL:EBS:Notice:3"]
+    assert [c["id"] for c in corpus.copy_conflicts] == ["NL:DOVA:TariffZone:1011"]
+    assert "QBUZZ" not in {o.code for o in corpus.owners} or scores.get("QBUZZ") is None
+
+    index = htmlreport.write_site(corpus, tmp_path / "site")
+    page = index.read_text(encoding="utf-8")
+    # The index links back to NDOV and through to one page per document.
+    assert "https://data.ndovloket.nl/netex/ebs/NeTEx_EBS_ZW_20261125T114800.xml.gz" not in page
+    assert "NL:EBS:Notice:3" in page and "NL:DOVA:TariffZone:1011" in page
+    doc = next(d for d in corpus.documents if d.owner == "EBS")
+    assert f'href="{doc.page}"' in page
+    detail = (tmp_path / "site" / doc.page).read_text(encoding="utf-8")
+    assert "https://data.ndovloket.nl/netex/ebs/NeTEx_EBS_ZW_20261125T114800.xml.gz" in detail
+    assert "Via Name" in detail and "regel 42" in detail
+    assert (tmp_path / "site" / "style.css").exists()
+
+
+def test_nightly_pipeline_writes_a_site(tmp_path):
+    from netex_nl_validator import pipeline
+
+    data = tmp_path / "data" / "tst"
+    data.mkdir(parents=True)
+    (data / "NeTEx_TST_AAA_20260101.xml").write_text(VALID_DRG, encoding="utf-8")
+    out = tmp_path / "reports"
+
+    run_dir = pipeline.run(tmp_path / "data", out, jobs=1, netex_max_mb=10, fetch=False, quiet=True)
+
+    # Both passes leave their payload, and the merged site is what the report links point at.
+    assert (run_dir / "profile.json").exists() and (run_dir / "netex.json").exists()
+    index = (run_dir / "site" / "index.html").read_text(encoding="utf-8")
+    assert "NeTEx-NL datakwaliteit" in index and "TST" in index
+    pages = list((run_dir / "site" / "d").glob("*.html"))
+    assert len(pages) == 1 and "netex-tst-aaa" in pages[0].name
+    # latest/ points at this run, and old runs beyond --keep are removed.
+    assert (out / "latest" / "site" / "index.html").exists()
+    for old in ("2020-01-01", "2020-01-02"):
+        (out / old).mkdir()
+    pipeline._prune(out, keep=1)
+    assert not (out / "2020-01-01").exists()

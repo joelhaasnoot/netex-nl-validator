@@ -1,0 +1,233 @@
+# netex-nl-validator
+
+Fast validator for Dutch NeTEx deliveries against the **NeTEx-NL 9.4.0.2** profile
+(`specs/`: dienstregeling, flex, voertuigen), built for bulk-checking everything published on
+<https://data.ndovloket.nl/netex/>.
+
+It validates in two layers:
+
+1. **XML Schema**: by default the **official CEN NeTEx schema** (1.1, the version NL deliveries
+   declare in `PublicationDelivery/@version="ntx:1.1"`), because the NL profile is meant to be a
+   *subset* of NeTEx. The NL profile XSDs (9.3.0 and 9.4.0) are bundled too and selectable with
+   `--xsd profile` / `--xsd both`, which also shows where the profile schema is not actually a
+   subset. See `netex_nl_validator/schemas/SOURCES.txt`.
+2. **Business rules**: all 151 numbered `q <Profile>.<Frame>.<Element>.<Letter>` rule ids across the
+   DRG, FLEX and VEH specs (many are shared between profiles), plus the "… is verplicht"
+   cardinalities from the bundled Schematron. That comes to 131 check functions, implemented
+   natively in Python rather than by running the Schematron (see
+   [Why not run the Schematron?](#why-not-run-the-schematron)).
+
+Violations are **aggregated per rule per file**: you get a count and a few example locations
+(line number and element id) instead of a million-line log.
+
+## Usage
+
+```bash
+uv sync
+uv run netex-nl-validate --fetch                  # mirror data.ndovloket.nl/netex/ to ./data and validate all
+uv run netex-nl-validate data --latest            # newest delivery per operator/partition only
+uv run netex-nl-validate data/qbuzz               # a directory
+uv run netex-nl-validate some-file.xml.gz --samples 10
+uv run netex-nl-validate data --include '^data/(?!test/)' -o report.txt --json report.json
+```
+
+Useful options:
+
+| option | |
+|---|---|
+| `--fetch [--include REGEX]` | download/refresh the NDOV directory tree first (`If-Modified-Since`, parallel) |
+| `--global-ids` / `--no-global-ids` | check that an id names the same object in every document (default: on for more than one document) |
+| `--latest` | validate only the newest file per operator/partition (158 NDOV files → 52) |
+| `-j N` | worker processes. The default is one per CPU, capped at 8 and at 2.5 GB of *available* memory per worker |
+| `--rule PREFIX` / `--skip PREFIX` | run only, or skip, rules by id prefix, e.g. `--rule DRG.TimetableFrame` or `--skip DRG.GML --skip XSD` |
+| `--xsd netex\|profile\|both\|none` | which schema to validate against (default `netex`, the official CEN schema) |
+| `--netex-version 1.1\|1.2`, `--netex-xsd PATH` | official schema version, or an external one |
+| `--profile-version 9.3.0\|9.4.0` | force the NL profile schema bundle instead of the declared one |
+| `--xsd-kind plain\|constraints` | `plain` (default) checks structure; `constraints` adds the schema's key/keyref checks |
+| `--reference PATH` / `--no-reference` | central lists used to resolve references (default: `enum/` and `epiap/` next to the data) |
+| `--format text\|json\|jsonl`, `-o`, `--json PATH` | output format and destination |
+| `--samples N` | example violations kept per rule (default 3) |
+| `--list-rules` | print every implemented rule (profile-scoped id, severity, title) and exit |
+| `--low-memory` | ~1/3 less memory per document, at the cost of line numbers beyond 65535 (see Performance) |
+
+The exit code is 1 if any document has errors, otherwise 0.
+
+## Performance
+
+Throughput comes from lxml/libxml2 (C parser, gzip decompression and XSD validation) plus rules
+that each make a single indexed pass over the tree:
+
+* each CompositeFrame is indexed once, in a single C-level `iter(*tags)` pass
+* operating-day sets are Python ints used as bitmasks, so the duplicate-journey, overlap and
+  dayType-consistency checks over 200k+ journeys are cheap AND/OR operations
+* the pipeline avoids libxml2 XPath `//`, which is quadratic on large node sets
+* files are processed in parallel, largest first
+
+`--low-memory` additionally drops indentation-only text nodes, which saves about a third of the tree.
+It is off by default because it makes libxml2 fall back to a 16-bit line counter: every element past
+line 65535 is then reported as being on line 65535.
+
+On an M-series Mac the 330 MB national ARR export takes about 23 s end to end (parse 2 s, XSD 2 s,
+rules 19 s) and peaks at about 2 GB RSS. The complete NDOV mirror — 158 documents, 31.6 GB of XML —
+validates in 44 minutes wall clock (2-3 workers; the box was short on free memory at the time).
+
+### Which file is "latest"?
+
+`--latest` groups files by the operator/partition part of the NDOV filename — date, sequence-number
+and profile-version tokens are dropped, so `NeTEx_CXX_AML_20260918_…_9.3.0.xml.gz` and
+`NeTEx_CXX_AML_20260922_…` group together, while `NeTEx_CXX_vehicles_…` and `NeTEx_CXX_ANF_…` stay
+separate. The directory is part of the key, so `arr/` and `test/arr/` each keep their own newest
+file. Within a group the newest file wins, by modification time (the mirror preserves the server's
+`Last-Modified`), falling back to the filename.
+
+## Global id uniqueness
+
+A NeTEx id is meant to identify one object, not one object per partition. `Algemeen.Uniekheid.Globaal`
+checks this across documents: each id gets a fingerprint of its object's type and immediate content,
+and an id whose fingerprint differs between two deliveries names two different objects.
+
+Comparison is between deliveries (operator/partition, per `--latest`'s grouping), using the newest
+file of each, so an operator editing a notice's text in a later publication of the same partition is
+versioning rather than a clash. Re-publishing the same object verbatim is likewise fine.
+
+EBS, for example, numbers notices per partition: `NL:EBS:Notice:3` is a reservation notice in IJV,
+"Deze rit rijdt niet op 31 december" in ZW, and a Spijkhopper notice in VPR -- 161 such ids within
+EBS alone. The check runs in the parent process and keeps its ids in an on-disk SQLite database, so
+a corpus with millions of ids costs disk rather than memory.
+
+## Profile versions
+
+A delivery declares its profile version in `TypeOfFrameRef/@version`, and version-dependent rules
+follow that declaration instead of assuming 9.4.0:
+
+* **Coordinates.** The profile used Rijksdriehoek (RD, EPSG:28992) until 9.4.0, whose changelog
+  reads *"Gebruik van coordinaten gewijzigd naar WGS-84"*. So RD is correct for 9.3.x and earlier
+  and wrong from 9.4.0 on. `CompositeFrame.FrameDefaults.E` judges the declared system against the
+  declared version, and `GML.pos.A` / `GML.posList.A` check coordinates against whichever system
+  the delivery declares (WGS-84 ranges, or the EPSG:28992 area of use). Geometry distances are
+  haversine metres for WGS-84 and plain metres for a projected system.
+* **The version itself** is reported once, by `Levering.Profielversie` (a warning), instead of once
+  per frame. Each frame's `TypeOfFrameRef/@version` is then checked for *consistency* with the
+  delivery, not for equality with 9.4.0.
+* **The profile schema** is picked per declared version when you ask for that layer. Where an older
+  delivery cannot satisfy a newer bundle's fixed values, those collapse into a single warning.
+
+Everything published on NDOV today declares 9.3.0.
+
+## Profiles
+
+Each top-level frame is classified by its `TypeOfFrameRef`:
+
+| profile | detected by | rules |
+|---|---|---|
+| `DRG` | `NL_TT_BASELINE` | dienstregeling |
+| `FLEX` | `NL_TT_BASELINE` with a `NL_TT_SITE` SiteFrame or FlexibleLine | flex |
+| `VEH` | `NL_VEHICLES` | voertuigen |
+| `REF` | anything else (BISON enumerations, DOVA lists, CHB) | generic rules only (ids, GML, references) |
+
+## Interpretation choices
+
+The specs call the 9.4.0 Schematron rules "input for the validation process, not yet definitive",
+and several are ambiguous. These are the choices made here:
+
+* **References** (`Algemeen.Referenties`, not a numbered spec rule). A schema's `xsd:keyref`
+  constraints can only see objects present *in the same file*, while spec §12.1 makes bundling
+  central data (BISON enumerations, DOVA lists, CHB quays) optional -- so under `--xsd-kind
+  constraints` every `TypeOfServiceRef`, `QuayRef` and so on becomes a false positive. The default
+  therefore checks structure only and resolves references in Python, against the document plus the
+  central lists NDOV publishes (`enum/`, `epiap/`). Refs into a central codespace whose list isn't
+  loaded are skipped, and `External*Ref` is never resolved. `nameOfRefClass` must match the type of
+  the referenced object.
+* **ForBoarding/ForAlighting** both default to `true`, as in NeTEx. The spec table (§16.14.3) gives
+  `false` for ForAlighting; read literally, that would make almost every real journey pattern
+  "without alighting stops".
+* **StopPointInJourneyPattern.C/D** are checked as "no alight-only stop before the first boarding
+  stop" and "no board-only stop after the last alighting stop". A literal "strictly before" reading
+  fails every pattern whose terminals allow both boarding and alighting.
+* **Elementidentificatie.A** (`NL:[Codespace]:[ObjectType]:[UniqueValue]` ids, numeric `version`) is
+  a *warning*: it is a long-standing convention rather than a hard rule, and no profile XSD
+  constrains the id format. `FrameDefaults.A` therefore accepts `BISON:Codespace:X` as well as
+  `NL:BISON:Codespace:X`; the missing prefix is left to this one convention warning.
+* **ValidBetween.A** (FromDate must be in the future) is a *warning*. It depends on when you run the
+  check, and published files are always "in the past".
+* **ServiceJourney.C** (dayTypes consistent with ValidDayBits) is a *warning*. The spec itself says
+  ValidDayBits take precedence.
+* **ServiceJourney.E** (duplicate journeys): the key is LinePlanningNumber (via
+  pattern → route → line), JourneyNumber and DataOwnerCode (the id's codespace). Days are taken
+  from `IsAvailable=true` conditions minus `IsAvailable=false` ones, clipped to the CompositeFrame's
+  ValidBetween.
+* **Line.A/B** in the spec repeat the OperationalContext text. They are applied to the Line's own
+  `TransportMode`/`TransportSubmode`.
+* **Geometry rules** (RouteLink.A/B, passingThrough.A) work in the delivery's CRS: haversine for
+  EPSG:4326, Euclidean metres for projected systems such as RD (EPSG:28992). The tolerance is 1 m.
+* The `DisplayTextLength` reference accepts both `NL:BISON:` and the older `BISON:` form, because
+  the spec's own examples use both.
+
+## Why not run the Schematron?
+
+`specs/netex-nl-schematron-v9.4.0RC.zip` is a release candidate, and running it literally gives
+wrong answers:
+
+* absolute paths such as `/ntx:VehicleMode` that never match
+* frame refs compared against `BISON:…` instead of `NL:BISON:…`
+* regex character classes used as alternations (`[petrol|diesel]`)
+* a malformed posList regex
+* `<assert>` elements outside the Schematron namespace
+* roughly half the rules exist only as `TODO` comments
+
+It also needs an XSLT2 engine (Saxon), which is far slower than lxml on 300 MB files. The Python
+rules keep the Schematron rule ids and messages (Dutch) so results can be traced back to the spec.
+
+## Nightly run in Docker
+
+```bash
+docker compose up -d --build        # validates every night at 03:00 Europe/Amsterdam
+docker compose logs -f              # one line per stage, plus the summary of each run
+open reports/latest/site/index.html
+```
+
+The container mirrors data.ndovloket.nl (including the CHB stop register), runs both validation
+passes and writes `reports/<date>/site/`, with `latest` pointing at the newest run and older runs
+pruned after `KEEP_RUNS`. It is one process with no cron daemon: it sleeps until `RUN_AT`, runs,
+and sleeps again, so the logs show exactly what happened and a failed run does not stop the
+schedule.
+
+| environment variable | | |
+|---|---|---|
+| `RUN_AT` | `03:00` | local time of the nightly run |
+| `TZ` | `Europe/Amsterdam` | timezone that `RUN_AT` is read in |
+| `RUN_ON_START` | `0` | `1` also validates immediately when the container starts |
+| `NETEX_MAX_MB` | `60` | documents above this skip the official NeTEx schema (see Performance) |
+| `KEEP_RUNS` | `14` | dated report folders to keep |
+| `JOBS` | from CPU and free memory | worker processes |
+
+`docker run --rm -v netex-data:/data -v ./reports:/reports netex-nl-validator once` does a single
+run and exits, for Kubernetes CronJob or the host's own scheduler. Give it ~8 GB: a 330 MB export
+needs about 2 GB per worker while it is in memory.
+
+Outside Docker the same pipeline is `uv run netex-nl-nightly --data-dir data --out-dir reports`.
+
+## Layout
+
+```
+netex_nl_validator/
+  cli.py            command line, parallel execution, text/JSON reports
+  fetch.py          NDOV directory mirroring
+  loader.py         .xml / .xml.gz / .zip handling, parser settings
+  xsd.py            both schema layers + message normalisation for aggregation
+  reference.py      central reference data (BISON/DOVA/CHB ids)
+  context.py        per-CompositeFrame index, geometry, date/duration helpers
+  validate.py       profile detection, per-document orchestration
+  pipeline.py       the nightly run: fetch, two validation passes, HTML report
+  globalids.py      cross-file id uniqueness (on-disk SQLite)
+  htmlreport.py     the report site: scores per data owner, one page per document
+  rules/            business rules, one module per frame group
+  schemas/netex/    official CEN NeTEx schema (1.1, 1.2) -- the default XSD layer
+  schemas/profile/  NL profile XSD per profile version (9.3.0, 9.4.0)
+tests/              a conformant sample delivery + mutation tests that must trigger specific rules
+Dockerfile          nightly container (python:3.13-slim, no build toolchain needed)
+docker/entrypoint.sh  "schedule" (waits for RUN_AT) or "once"
+docker-compose.yml  volumes for the mirror, the CHB reference data and the reports
+```
+
+Run the tests with `uv run pytest`.

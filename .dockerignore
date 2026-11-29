@@ -1,0 +1,12 @@
+data/
+data-reference/
+report-*/
+report-*.json
+report-*.txt
+reports/
+specs/
+.venv/
+.git/
+__pycache__/
+*.pyc
+.pytest_cache/

@@ -1,0 +1,11 @@
+[Unit]
+Description=Nightly NeTEx-NL validation at 03:00
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+# Catch up after a reboot or a suspended host instead of skipping a night.
+Persistent=true
+RandomizedDelaySec=5m
+
+[Install]
+WantedBy=timers.target
