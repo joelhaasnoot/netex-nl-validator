@@ -4,6 +4,9 @@ Fast validator for Dutch NeTEx deliveries against the **NeTEx-NL 9.4.0.2** profi
 (`specs/`: dienstregeling, flex, voertuigen), built for bulk-checking everything published on
 <https://data.ndovloket.nl/netex/>.
 
+**Live report: <https://netex.waarisdetrein.nl>** — regenerated every night at 03:00, scoring each
+data owner and linking every finding back to the file it came from.
+
 It validates in two layers:
 
 1. **XML Schema**: by default the **official CEN NeTEx schema** (1.1, the version NL deliveries
@@ -231,3 +234,9 @@ docker-compose.yml  volumes for the mirror, the CHB reference data and the repor
 ```
 
 Run the tests with `uv run pytest`.
+
+## Licence
+
+The code is MIT (see `LICENSE`). The bundled CEN NeTEx schemas are GPL-3.0 and the NeTEx-NL
+profile schemas and specifications belong to Platform BISON / DOVA; `NOTICE` records the terms of
+each and why they are included.

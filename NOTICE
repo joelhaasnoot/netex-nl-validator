@@ -1,0 +1,26 @@
+netex-nl-validator bundles third-party material. The MIT licence in LICENSE covers the code in
+this repository; each of the following keeps the terms of whoever published it.
+
+CEN NeTEx XML schemas — GPL-3.0
+    netex_nl_validator/schemas/netex/1.1/   NeTExXml-v1.10_2020.07.29
+    netex_nl_validator/schemas/netex/1.2/   github.com/TransmodelEcosystem/NeTEx, tag v1.2
+    Copyright CEN / the NeTEx contributors, published under the GNU General Public License v3.0.
+    They are included unmodified so that validation works offline and reproducibly. Their
+    licence applies to those files, not to this repository's own code.
+
+NeTEx-NL profile schemas — Platform BISON (DOVA)
+    netex_nl_validator/schemas/profile/9.3.0/   github.com/BISONNL/NeTEx-NL, tag v9.3.0
+    netex_nl_validator/schemas/profile/9.4.0/   netex-nl-v9.4.0-errata.zip
+    Published by Platform BISON under Samenwerkingsverband DOVA for implementers of the Dutch
+    NeTEx profile. BISON states no licence on these files; they are included unmodified, with
+    attribution, for interoperability. Ask BISON (bison.dova.nu) if you need redistribution
+    rights of your own.
+
+NeTEx-NL specifications — CC BY-ND 3.0 NL
+    specs/*.pdf, specs/*.zip
+    Copyright Platform BISON under Samenwerkingsverband DOVA, published under the Creative
+    Commons Naamsvermelding - Geen Afgeleide Werken 3.0 Nederland licence. Included verbatim,
+    which that licence permits; they have not been modified.
+
+Data validated by this tool comes from NDOV Loket (data.ndovloket.nl) and belongs to the
+transport operators and authorities that publish it. None of it is included here.
