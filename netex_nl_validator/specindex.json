@@ -963,6 +963,13 @@
     "doc": "elementen-9.3.0",
     "precision": "document"
    },
+   "VEH.CompositeFrame.Frameversie": {
+    "doc": "profiel-9.3.0",
+    "page": 45,
+    "precision": "section",
+    "section": "8",
+    "title": "Bepaling van geldigheden"
+   },
    "VEH.CompositeFrame.TypeOfFrameRef": {
     "doc": "elementen-9.3.0",
     "precision": "document"
@@ -2533,6 +2540,13 @@
     "precision": "rule",
     "section": "7.3",
     "title": "DefaultCurrency"
+   },
+   "VEH.CompositeFrame.Frameversie": {
+    "doc": "profiel-9.4.0",
+    "page": 43,
+    "precision": "section",
+    "section": "8",
+    "title": "Bepaling van geldigheden"
    },
    "VEH.CompositeFrame.TypeOfFrameRef": {
     "doc": "drg-9.4.0",

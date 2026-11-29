@@ -50,7 +50,7 @@ def profile_version(ctx: FrameContext, report):
                        f"(coördinaten: {crs}).")
 
 
-@rule("CompositeFrame.Frameversie", "Frames hebben een genummerde versie")
+@rule("CompositeFrame.Frameversie", "Frames hebben een genummerde versie", {DRG, FLEX, VEH})
 def frame_version(ctx: FrameContext, report):
     """Frames are the one place a numeric version is required.
 
