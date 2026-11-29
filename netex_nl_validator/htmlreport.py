@@ -31,6 +31,12 @@ IDENTITY_WEIGHT, IDENTITY_CAP = 0.7, 2.0    # ids naming more than one object, l
 
 CENTRAL = {"BISON", "DOVA", "CHB"}          # central lists rather than an operator's own delivery
 
+# Findings from the official CEN schema are left out of the score: the NL profile itself is not a
+# subset of NeTEx (it adds privateCodes, renames TypeOfFuel to FuelType), so every operator carries
+# the same mismatch through no choice of their own, and it weighs hardest on the smallest files.
+# They stay in the report, per document and in the findings table.
+UNSCORED_PREFIX = "NeTEx "
+
 _SLUG_RE = re.compile(r"[^a-z0-9]+")
 MB = 1024 * 1024
 DOC_DIR = "d"
@@ -134,7 +140,20 @@ class Owner:
 
     @property
     def errors(self) -> int:
-        return sum(d.errors for d in self.scored)
+        """Errors the operator can act on: profile schema and business rules, not CEN conformance."""
+        return sum(r["count"] for d in self.scored for r in d.results
+                   if r["severity"] == "error" and not r["rule"].startswith(UNSCORED_PREFIX)) \
+            + sum(1 for d in self.scored if d.fatal)
+
+    @property
+    def netex_checked(self) -> list[Document]:
+        """Documents actually validated against the CEN schema; the largest are skipped on time."""
+        return [d for d in self.scored if any(s.startswith(UNSCORED_PREFIX) for s in d.schemas)]
+
+    @property
+    def netex_errors(self) -> int:
+        return sum(r["count"] for d in self.scored for r in d.results
+                   if r["severity"] == "error" and r["rule"].startswith(UNSCORED_PREFIX))
 
     @property
     def warnings(self) -> int:
@@ -142,7 +161,8 @@ class Owner:
 
     @property
     def error_classes(self) -> set[str]:
-        return {r["rule"] for d in self.scored for r in d.results if r["severity"] == "error"}
+        return {r["rule"] for d in self.scored for r in d.results
+                if r["severity"] == "error" and not r["rule"].startswith(UNSCORED_PREFIX)}
 
     def score(self) -> Score:
         per_mb = self.errors / max(self.size_bytes / MB, 0.001)
@@ -405,6 +425,16 @@ def _bar(label: str, penalty: float, cap: float, grade: str) -> str:
             f'<span class="val">−{penalty:.1f}</span></div>')
 
 
+def _cen(owner: Owner) -> str:
+    """How the owner fares against the official CEN schema, or that it was not checked."""
+    checked = len(owner.netex_checked)
+    if not checked:
+        return "niet tegen CEN gecontroleerd (te groot)"
+    skipped = len(owner.scored) - checked
+    tail = f" ({skipped} te groot)" if skipped else ""
+    return f"{_num(owner.netex_errors)} CEN-afwijkingen{tail}"
+
+
 def _owner_card(owner: Owner) -> str:
     s = owner.score()
     docs = len(owner.scored)
@@ -424,7 +454,7 @@ def _owner_card(owner: Owner) -> str:
             f'{"".join(tags)}<span class="sub">{docs} bestand{"en" if docs != 1 else ""} · '
             f'{_size(owner.size_bytes)} · {_num(owner.errors)} fouten ({s.density:.0f}/MB) · '
             f'{s.classes} soorten · {_num(s.conflicts)} id-botsingen · '
-            f'{_num(owner.warnings)} waarschuwingen</span></div>'
+            f'{_num(owner.warnings)} waarschuwingen · {_cen(owner)}</span></div>'
             f'<div class="bars">{bars}</div></div></div>')
 
 
@@ -498,8 +528,11 @@ def render_index(corpus: Corpus, stylesheet: str = "style.css") -> str:
   <h2>Score per organisatie</h2>
   <p>Begint op 10, met aftrek voor foutdichtheid (fouten per MB), het aantal verschillende soorten
   fouten en id's die meer dan één object benoemen — alle drie logaritmisch, met een maximum van
-  −5, −3 en −2. Waarschuwingen tellen niet mee: dat zijn conventies en versieverschillen. De score
-  gaat over de huidige leveringen; de historische snapshots in de testmap van NDOV staan er los van.</p>
+  −5, −3 en −2. Waarschuwingen tellen niet mee: dat zijn conventies en versieverschillen, en
+  afwijkingen van het officiële CEN-schema ook niet — het NL-profiel is zelf geen subset van NeTEx,
+  dus die draagt iedere vervoerder buiten eigen schuld. Ze staan wel in het rapport, per document en
+  in de tabel hieronder. De score gaat over de huidige leveringen; de historische snapshots in de
+  testmap van NDOV staan er los van.</p>
   <div class="board">{"".join(_owner_card(o) for o in corpus.owners)}</div>
 
   <h2>Alle bevindingsklassen <span class="meta">{_num(len(corpus.rules))}</span></h2>
