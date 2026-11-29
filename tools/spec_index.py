@@ -79,6 +79,7 @@ RULE_LINE = re.compile(r"^\s*q\s+([A-Z]+(?:\.[A-Za-z0-9-]+)+)\s*[–-]\s*(.*?)\s
 # "  11.1       Elementidentificatie" in the body; TOC lines carry dot leaders and are skipped.
 HEADING = re.compile(r"^\s{0,12}(\d+(?:\.\d+)*)\s{2,}(\S.*?)\s*$")
 CHAPTER = re.compile(r"^\s*Hoofdstuk\s+(\d+)\s*$")
+CONTROL = re.compile(r"[\u0080-\u009f\u200b-\u200f\ufeff]")
 
 
 # Rules this validator derives from the profile's general chapters rather than from a lettered
@@ -87,7 +88,10 @@ DERIVED = {
     "Algemeen.Uniekheid": "Identifiers",
     "Algemeen.Referenties": "Verwijzingen",
     "Algemeen.Elementidentificatie.A": "Identifiers",
-    "CompositeFrame.Frameversie": "Versie-attribuut",
+    # The numeric requirement is in the object-versioning rules, not in the version-attribute
+    # section: "Elk VersionFrame krijgt een versie waarde ongelijk aan 'any', de waarde is een
+    # getal (reeks cijfers)".
+    "CompositeFrame.Frameversie": "Bepaling van geldigheden",
     "Levering.Profielversie": "Versie-attribuut",
 }
 
@@ -133,9 +137,13 @@ def extract(doc: SpecDoc) -> Extract:
     section = ""
     chapter_pending = None
     for number, page in enumerate(pages(doc), start=1):
-        for line in page.splitlines():
+        for raw in page.splitlines():
+            # pdftotext emits the PDF's own control marks (U+008E/U+008F sit in front of every
+            # chapter title), which would keep CHAPTER and HEADING from ever matching.
+            line = CONTROL.sub("", raw)
             if chapter_pending is not None and line.strip():
                 out.chapters.setdefault(line.strip(), (chapter_pending, number))
+                out.headings.setdefault(line.strip(), (chapter_pending, number))
                 # A new chapter ends the previous section, so a rule printed before the chapter's
                 # first numbered heading is located by the chapter and not by a stale section.
                 section = chapter_pending

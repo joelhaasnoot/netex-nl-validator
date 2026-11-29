@@ -110,10 +110,10 @@
    },
    "DRG.CompositeFrame.Frameversie": {
     "doc": "profiel-9.3.0",
-    "page": 28,
+    "page": 45,
     "precision": "section",
-    "section": "5.2",
-    "title": "Versie-attribuut"
+    "section": "8",
+    "title": "Bepaling van geldigheden"
    },
    "DRG.CompositeFrame.TypeOfFrameRef": {
     "doc": "drg-9.3.0",
@@ -631,10 +631,10 @@
    },
    "FLEX.CompositeFrame.Frameversie": {
     "doc": "profiel-9.3.0",
-    "page": 28,
+    "page": 45,
     "precision": "section",
-    "section": "5.2",
-    "title": "Versie-attribuut"
+    "section": "8",
+    "title": "Bepaling van geldigheden"
    },
    "FLEX.CompositeFrame.TypeOfFrameRef": {
     "doc": "drg-9.3.0",
@@ -1171,10 +1171,10 @@
    },
    "DRG.CompositeFrame.Frameversie": {
     "doc": "profiel-9.4.0",
-    "page": 26,
+    "page": 43,
     "precision": "section",
-    "section": "5.2",
-    "title": "Versie-attribuut"
+    "section": "8",
+    "title": "Bepaling van geldigheden"
    },
    "DRG.CompositeFrame.TypeOfFrameRef": {
     "doc": "drg-9.4.0",
@@ -1824,7 +1824,7 @@
     "doc": "drg-9.4.0",
     "page": 105,
     "precision": "rule",
-    "section": "16.17.1",
+    "section": "17",
     "title": "Minimaal één exploitatierit"
    },
    "DRG.TimetableFrame.ServiceJourney": {
@@ -2025,10 +2025,10 @@
    },
    "FLEX.CompositeFrame.Frameversie": {
     "doc": "profiel-9.4.0",
-    "page": 26,
+    "page": 43,
     "precision": "section",
-    "section": "5.2",
-    "title": "Versie-attribuut"
+    "section": "8",
+    "title": "Bepaling van geldigheden"
    },
    "FLEX.CompositeFrame.TypeOfFrameRef": {
     "doc": "flex-9.4.0",
@@ -2391,7 +2391,7 @@
     "doc": "flex-9.4.0",
     "page": 69,
     "precision": "rule",
-    "section": "11.11.1",
+    "section": "12",
     "title": "Minimaal één rit"
    },
    "FLEX.TimetableFrame.ServiceJourney": {

@@ -54,10 +54,17 @@ def profile_version(ctx: FrameContext, report):
 def frame_version(ctx: FrameContext, report):
     """Frames are the one place a numeric version is required.
 
-    "Elk VersionFrame krijgt een versie waarde ongelijk aan 'any', de waarde is een getal (reeks
-    cijfers)" -- §5.1 of TMI9 NeTEx-NL. Ordinary objects inside a frame may use version='any',
-    which the receiving party reads as the version of the frame around them, so
-    Algemeen.Elementidentificatie allows it there.
+    The object-versioning rules in the profile description (hoofdstuk 8, "Bepaling van
+    geldigheden", unchanged between 9.3.0 and 9.4.0) put it this way:
+
+        Elk VersionFrame krijgt een versie waarde ongelijk aan "any",
+            De waarde is een getal (reeks cijfers).
+            De versienummers die worden gebruikt voor een bepaald VersionFrame nemen toe met
+            elke volgende uitgave van het frame.
+
+    The bullet just above it says the opposite for ordinary objects: a number is "een logische
+    keuze ... maar dit is niet verplicht", and version="any" means the version of the frame
+    around them -- which is why Algemeen.Elementidentificatie accepts it there.
     """
     for frame in [ctx.cf, *ctx.cf.iterfind(f"{N}frames/*")]:
         if not isinstance(frame.tag, str) or not frame.tag.endswith("Frame"):
