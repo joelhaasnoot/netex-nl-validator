@@ -38,7 +38,7 @@ sudo nginx -t && sudo systemctl reload nginx
 Memory decides how fast it runs: a 300 MB export needs about 2.5 GB per worker, and the validator
 sizes its pool from the container's own limit (it reads the cgroup, not the host's free memory).
 The unit asks for 32 GB, which lets all 8 cores work; 8 GB still finishes, with three workers.
-A full run takes roughly an hour, most of it in the business rules.
+A full run takes roughly an hour, most of it in the profile rules.
 
 Schema validation is quick on conforming documents -- the 613 MB national export clears the CEN
 schema in under half a minute -- and slow on broken ones, because libxml2 backtracks through its

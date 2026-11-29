@@ -4,7 +4,7 @@ Two schema families are bundled (see schemas/SOURCES.txt):
 
 * **netex** -- the official CEN NeTEx schema, version 2.0. This is the default layer: the NL
   profile is a *subset* of NeTEx, so a conforming delivery must be valid NeTEx, and the profile's
-  own restrictions are checked by the business rules rather than by a restricted schema.
+  own restrictions are checked by the profile rules rather than by a restricted schema.
   Deliveries declare `version="ntx:1.1"`, but they follow 2.0: `privateCodes` and `FuelType`
   exist only from 2.0 on, and NL files validate cleanly against it.
 * **profile** -- the NL profile XSD per profile version (9.3.0, 9.4.0). Not used by default;

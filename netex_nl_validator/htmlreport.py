@@ -271,10 +271,10 @@ def _e(text: object) -> str:
 
 
 def _layer(rule: str) -> str:
-    """Which layer produced a finding: one of the schemas, or the profile's business rules."""
+    """Which layer produced a finding: one of the schemas, or the profile's profile rules."""
     if rule.startswith(("NeTEx ", "profiel ")):
         return rule.split(":", 1)[0]
-    return "bedrijfsregel"
+    return "profielregel"
 
 
 def _rule_label(rule: str) -> str:
@@ -553,7 +553,7 @@ def render_index(corpus: Corpus, stylesheet: str = "style.css") -> str:
   <p class="meta">NDOV Loket · gegenereerd {generated}</p>
   <h1>NeTEx-NL datakwaliteit</h1>
   <p>Alle NeTEx-leveringen op data.ndovloket.nl, gevalideerd tegen het officiële CEN NeTEx-schema,
-  het NL-profielschema van de gedeclareerde profielversie, en de bedrijfsregels uit de
+  het NL-profielschema van de gedeclareerde profielversie, en de profielregels uit de
   BISON-specificaties.</p>
 
   <div class="facts">

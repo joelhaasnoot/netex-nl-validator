@@ -2,7 +2,7 @@
 
 Two validation passes, because the two schemas cost very different amounts of time:
 
-1. every document against the NL profile schema for the version it declares, all business rules,
+1. every document against the NL profile schema for the version it declares, all profile rules,
    and the cross-file id check;
 2. the production documents against the official CEN NeTEx schema. `--netex-max-mb` can bound
    this by document size; it defaults to no bound, because a conforming delivery validates
@@ -62,7 +62,7 @@ def run(data_dir: Path, out_dir: Path, *, jobs: int | None, netex_max_mb: float 
         reference = fetch_module.mirror_reference(data_dir.parent / REFERENCE_DIR, quiet=True)
         _log("fetched", f"{len(mirrored)} documents, {len(reference)} reference files")
 
-    _log("pass 1", "profile schema + business rules + id uniqueness, all documents")
+    _log("pass 1", "profile schema + profile rules + id uniqueness, all documents")
     validate([str(data_dir), *common, "--xsd", "profile", "--samples", "3",
               "--json", str(profile_json), "--summary-only", "-o", str(run_dir / "summary.txt")])
 

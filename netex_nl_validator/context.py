@@ -20,7 +20,7 @@ FLEX = "FLEX"  # Flexvervoer (timetable export with flex areas)
 VEH = "VEH"    # Voertuigen (vehicle export)
 REF = "REF"    # Centrally maintained reference data (BISON enumerations, DOVA lists, ...)
 
-# Elements that business rules look at. Collected per CompositeFrame in one iter() pass.
+# Elements that profile rules look at. Collected per CompositeFrame in one iter() pass.
 INDEXED_TAGS = [
     "ResourceFrame", "InfrastructureFrame", "ServiceFrame", "TimetableFrame", "ServiceCalendarFrame",
     "VehicleScheduleFrame", "SiteFrame", "GeneralFrame",

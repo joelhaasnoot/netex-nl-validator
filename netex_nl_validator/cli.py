@@ -161,7 +161,7 @@ def print_text(reports: list[FileReport], stream, verbose_samples: int, summary_
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
         prog="netex-nl-validate",
-        description="Validate NeTEx files against the NeTEx-NL 9.4.0.2 profile (XSD + business rules).")
+        description="Validate NeTEx files against the NeTEx-NL 9.4.0.2 profile (XSD + profile rules).")
     ap.add_argument("paths", nargs="*", type=Path, help="files (.xml, .xml.gz, .zip) or directories")
     ap.add_argument("--fetch", action="store_true",
                     help="mirror the NDOV Loket NeTEx directory to --cache-dir first and validate everything in it")

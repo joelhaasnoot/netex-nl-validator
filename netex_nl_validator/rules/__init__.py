@@ -1,4 +1,4 @@
-"""Business-rule registry.
+"""Profile-rule registry.
 
 Rule ids follow the specifications: `<PROFILE>.<Frame>.<Element>.<Letter>`, e.g.
 `DRG.ServiceFrame.Line.C`. A rule is registered once with its profile-less suffix and the set of

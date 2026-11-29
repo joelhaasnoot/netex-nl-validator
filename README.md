@@ -16,7 +16,7 @@ It validates in two layers:
    from 2.0 on, and validating against 1.1 reports thousands of deviations per file that say
    nothing about the data. The NL profile XSDs (9.3.0 and 9.4.0) are bundled too, selectable with
    `--xsd profile` / `--xsd both`. See `netex_nl_validator/schemas/SOURCES.txt`.
-2. **Business rules**: all 151 numbered `q <Profile>.<Frame>.<Element>.<Letter>` rule ids across the
+2. **Profile rules**: all 151 numbered `q <Profile>.<Frame>.<Element>.<Letter>` rule ids across the
    DRG, FLEX and VEH specs (many are shared between profiles), plus the "… is verplicht"
    cardinalities from the bundled Schematron. That comes to 131 check functions, implemented
    natively in Python rather than by running the Schematron (see
@@ -74,7 +74,7 @@ It is off by default because it makes libxml2 fall back to a 16-bit line counter
 line 65535 is then reported as being on line 65535.
 
 On an M-series Mac the 613 MB national ARR export validates against the CEN schema in 27 s, and
-takes about a minute end to end with the business rules. The complete NDOV mirror — around 170
+takes about a minute end to end with the profile rules. The complete NDOV mirror — around 170
 documents, 35 GB of XML — takes under an hour on 8 workers.
 
 Schema validation is fast on conforming documents and slow on broken ones, because libxml2
@@ -234,7 +234,7 @@ netex_nl_validator/
   specindex.py      rule -> specification paragraph, per profile version
   specindex.json    that index, built from specs/ by tools/spec_index.py
   htmlreport.py     the report site: scores per data owner, one page per document
-  rules/            business rules, one module per frame group
+  rules/            profile rules, one module per frame group
   schemas/netex/    official CEN NeTEx schema (1.1, 1.2) -- the default XSD layer
   schemas/profile/  NL profile XSD per profile version (9.3.0, 9.4.0)
 tools/spec_index.py builds specindex.json from the PDFs in specs/ (needs pdftotext)

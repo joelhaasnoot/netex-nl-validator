@@ -36,7 +36,7 @@ def journey(ident: str, number: str = "1", ac: str = "NL:TST:AvailabilityConditi
           </ServiceJourney>"""
 
 
-# A small but complete NeTEx-NL 9.4.0 'dienstregeling' delivery that satisfies every business rule.
+# A small but complete NeTEx-NL 9.4.0 'dienstregeling' delivery that satisfies every profile rule.
 VALID_DRG = f"""<?xml version="1.0" encoding="UTF-8"?>
 <PublicationDelivery xmlns="http://www.netex.org.uk/netex" xmlns:gml="http://www.opengis.net/gml/3.2" version="ntx:1.1">
   <PublicationTimestamp>2026-01-01T00:00:00Z</PublicationTimestamp>

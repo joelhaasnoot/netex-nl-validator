@@ -10,7 +10,7 @@ dienstregeling document for the version the delivery declares.
 Why per version: from 9.4.0 on, the specifications print the rule ids themselves (`q
 DRG.Algemeen.Elementidentificatie.A – Elementidentificatie`), so a rule resolves to an exact
 section and page. 9.3.0 predates that scheme -- its rules are numbered prose inside chapters like
-"3.2 Business rules" -- so a 9.3.0 delivery can only be linked to the right document, and the
+"3.2 Profile rules" -- so a 9.3.0 delivery can only be linked to the right document, and the
 report says so rather than pointing at a 9.4.0 section that did not exist yet.
 
 Run it after dropping a new release in `specs/`; it needs `pdftotext` (poppler) and the network
