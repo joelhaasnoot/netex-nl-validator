@@ -126,9 +126,11 @@ def print_text(reports: list[FileReport], stream, verbose_samples: int, summary_
 
     if conflicts:
         own = [x for x in conflicts if x.kind == globalids.OWN]
+        refs = [x for x in conflicts if x.kind == globalids.REFS]
         copies = [x for x in conflicts if x.kind == globalids.COPY]
         print(c(f"{globalids.RULE} – {globalids.TITLE}", "1"), file=stream)
         print(f"  {len(own)} id(s) worden door de eigen codespace voor meer dan één object gebruikt; "
+              f"{len(refs)} id(s) benoemen hetzelfde object met partitie-eigen verwijzingen; "
               f"{len(copies)} object(en) van een andere partij wijken af van het origineel", file=stream)
         for line in globalids.describe(own[:verbose_samples * 10], verbose_samples):
             print(line, file=stream)

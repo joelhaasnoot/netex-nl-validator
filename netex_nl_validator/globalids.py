@@ -32,10 +32,13 @@ TITLE = "Globaal unieke identificatie"
 # What kind of id clash this is. They are different defects, so they are counted separately:
 #   own  -- the id's own codespace publishes it twice with different content (EBS numbering its
 #           notices per partition, so NL:EBS:Notice:3 is three different notices).
+#   refs -- the same object delivered for two partitions, identical in substance but pointing at
+#           each partition's own objects: one RouteLink, same geometry and distance, referring to
+#           OperationalContext bus in one delivery and bus-nightBus in the other. Not a clash.
 #   copy -- somebody embeds another party's object, as the profile allows for centrally maintained
 #           data (§12.1), and their copy differs from the original -- an abridged DOVA tariff zone
 #           inside an operator's delivery, say. Worth seeing, but not that publisher reusing an id.
-OWN, COPY = "own", "copy"
+OWN, REFS, COPY = "own", "refs", "copy"
 
 
 @dataclass(slots=True)
@@ -75,24 +78,29 @@ class GlobalIdIndex:
             PRAGMA journal_mode = OFF;
             PRAGMA synchronous = OFF;
             CREATE TABLE ids (element_id TEXT NOT NULL, fingerprint INTEGER NOT NULL,
-                              document TEXT NOT NULL, delivery TEXT NOT NULL, owner TEXT NOT NULL,
-                              ord REAL NOT NULL);
+                              core INTEGER NOT NULL, document TEXT NOT NULL, delivery TEXT NOT NULL,
+                              owner TEXT NOT NULL, ord REAL NOT NULL);
         """)
         self.documents = 0
         self._ready = False
 
-    def add(self, document: str, delivery: str, owner: str, order: float, ids: dict[str, int]) -> None:
-        """Add one document's ids. `order` ranks documents of the same delivery (newest wins)."""
-        self.db.executemany("INSERT INTO ids VALUES (?, ?, ?, ?, ?, ?)",
-                            ((i, f, document, delivery, owner, order) for i, f in ids.items()))
+    def add(self, document: str, delivery: str, owner: str, order: float,
+            ids: dict[str, tuple[int, int]]) -> None:
+        """Add one document's ids, each mapped to its (substance, substance+refs) fingerprints.
+
+        `order` ranks documents of the same delivery, newest last.
+        """
+        self.db.executemany("INSERT INTO ids VALUES (?, ?, ?, ?, ?, ?, ?)",
+                            ((i, full, core, document, delivery, owner, order)
+                             for i, (core, full) in ids.items()))
         self._ready = False
         self.documents += 1
 
     # The newest file of each delivery, which is the state the id currently names there.
     _LATEST = "latest"
     _SELECT_LATEST = """
-        SELECT element_id, fingerprint, document, delivery, owner FROM (
-            SELECT element_id, fingerprint, document, delivery, owner,
+        SELECT element_id, fingerprint, core, document, delivery, owner FROM (
+            SELECT element_id, fingerprint, core, document, delivery, owner,
                    ROW_NUMBER() OVER (PARTITION BY element_id, delivery ORDER BY ord DESC) AS rn
             FROM ids)
         WHERE rn = 1
@@ -120,19 +128,25 @@ class GlobalIdIndex:
         """Ids naming different objects in different deliveries, worst (most objects) first."""
         self._prepare()
         rows = self.db.execute(f"""
-            SELECT element_id, COUNT(DISTINCT fingerprint) AS objects
+            SELECT element_id, COUNT(DISTINCT fingerprint) AS objects,
+                   COUNT(DISTINCT core) AS substances
             FROM {self._LATEST} GROUP BY element_id HAVING objects > 1
-            ORDER BY objects DESC, element_id
+            ORDER BY substances DESC, objects DESC, element_id
         """ + (f" LIMIT {int(limit)}" if limit else "")).fetchall()
         out = []
-        for element_id, objects in rows:
+        for element_id, objects, substances in rows:
             occurrences = self.db.execute(f"""
                 SELECT delivery, document, owner, MIN(fingerprint) FROM {self._LATEST}
                 WHERE element_id = ? GROUP BY fingerprint ORDER BY delivery
             """, (element_id,)).fetchall()
             owners = tuple(dict.fromkeys(o for _, _, o, _ in occurrences))
             space = codespace(element_id)
-            kind = OWN if all(o == space for o in owners) else COPY
+            if any(o != space for o in owners):
+                kind = COPY
+            elif substances > 1:
+                kind = OWN
+            else:
+                kind = REFS       # same object, pointed at each partition's own context
             out.append(Conflict(element_id, objects, [(d, doc) for d, doc, _, _ in occurrences],
                                 kind, owners))
         return out
@@ -143,7 +157,7 @@ class GlobalIdIndex:
         rows = self.db.execute(f"""
             SELECT element_id, COUNT(DISTINCT owner) AS owners, MIN(owner) AS only_owner
             FROM {self._LATEST} GROUP BY element_id
-            HAVING COUNT(DISTINCT fingerprint) > 1
+            HAVING COUNT(DISTINCT core) > 1
         """).fetchall()
         out: dict[str, int] = {}
         for element_id, owners, only_owner in rows:
@@ -153,10 +167,11 @@ class GlobalIdIndex:
         return out
 
     def total_conflicts(self) -> int:
+        """Ids whose objects differ in substance, not merely in which partition they point at."""
         self._prepare()
         (n,) = self.db.execute(f"""
             SELECT COUNT(*) FROM (SELECT element_id FROM {self._LATEST} GROUP BY element_id
-                                  HAVING COUNT(DISTINCT fingerprint) > 1)
+                                  HAVING COUNT(DISTINCT core) > 1)
         """).fetchone()
         return n
 

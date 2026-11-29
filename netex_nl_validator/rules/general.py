@@ -12,7 +12,10 @@ G_POS = "{%s}pos" % GML
 G_POSLIST = "{%s}posList" % GML
 from . import ALL_PROFILES, TIMETABLE, rule
 
+# The schematron spells the [UniqueValue] part out as this character class, so an id that packs
+# several codes into it needs a separator from this set: 'HA2135|HA3185|bus' does not qualify.
 _ID_PART = r"[a-zA-Z0-9\-_]+"
+_ID_CHARS = "alleen letters, cijfers, '-' en '_'"
 _ID_GENERIC = re.compile(rf"^NL:[a-zA-Z0-9]+:[a-zA-Z0-9]+:{_ID_PART}$")
 _ID_BY_TYPE = {
     N + "CompositeFrame": (re.compile(rf"^NL:[a-zA-Z0-9]+:CompositeFrame:{_ID_PART}$"),
@@ -38,18 +41,20 @@ def element_identification(ctx: FrameContext, report):
         if typed is not None:
             rx, form = typed
             if not rx.match(ident):
-                report(el, f"{el.tag[len(N):]} id '{ident}' heeft niet de vorm {form}")
+                report(el, f"{el.tag[len(N):]} id '{ident}' heeft niet de vorm {form} ({_ID_CHARS})")
             continue
         version = el.get("version")
         if _CENTRAL.match(ident):
             if not _ID_GENERIC.match(ident):
-                report(el, f"id '{ident}' heeft niet de vorm NL:[Codespace]:[ObjectType]:[UniqueValue]")
+                report(el, f"id '{ident}' heeft niet de vorm "
+                           f"NL:[Codespace]:[ObjectType]:[UniqueValue] ({_ID_CHARS})")
             if version != "any":
                 report(el, f"Element uit DOVA-lijsten/BISON-enumeraties '{ident}' moet version='any' hebben "
                            f"(gevonden: {version!r})")
             continue
         if not _ID_GENERIC.match(ident):
-            report(el, f"id '{ident}' heeft niet de vorm NL:[Codespace]:[ObjectType]:[UniqueValue]")
+            report(el, f"id '{ident}' heeft niet de vorm "
+                           f"NL:[Codespace]:[ObjectType]:[UniqueValue] ({_ID_CHARS})")
         if version is not None and not _VERSION.match(version):
             report(el, f"version '{version}' van '{ident}' is geen getal")
 

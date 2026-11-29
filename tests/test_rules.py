@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import gzip
 import io
+import itertools
 import os
 import zipfile
 from datetime import datetime, timedelta
@@ -318,6 +319,41 @@ def test_global_id_uniqueness(tmp_path):
     # Everything else is shared verbatim between the files, so nothing else conflicts; and the
     # changed text within partition AAA over time is versioning, not a clash.
     assert set(conflicts) == {"NL:TST:Notice:3"}
+
+
+def test_same_object_with_partition_own_references(tmp_path):
+    """One line delivered for two partitions: identical, but pointing at each partition's own
+    OperationalContext. Not id reuse, so it is kept apart from the real clashes."""
+    from netex_nl_validator.globalids import GlobalIdIndex
+    from netex_nl_validator.validate import Options, validate_path
+
+    link = ('<routeLinks><RouteLink id="NL:TST:RouteLink:1" version="1">'
+            '<Distance>5561</Distance><OperationalContextRef ref="NL:TST:OperationalContext:{ctx}"/>'
+            '</RouteLink></routeLinks>')
+
+    def write(partition: str, ctx: str, distance: str = "5561") -> Path:
+        p = tmp_path / f"a/NeTEx_TST_{partition}_20260101.xml"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(VALID_DRG.replace(
+            "</lines>", "</lines>" + link.format(ctx=ctx).replace("5561", distance)))
+        return p
+
+    runs = itertools.count()
+
+    def kinds(*written: Path) -> dict[str, str]:
+        opts = Options(xsd="none", rules=False, collect_ids=True)
+        with GlobalIdIndex(tmp_path / f"idx{next(runs)}") as index:
+            for f in written:
+                (report,) = validate_path(str(f), opts)
+                index.add(report.name, "/".join(delivery_key(f)[1]), "TST", f.stat().st_mtime,
+                          report.ids)
+            return {c.element_id: c.kind for c in index.conflicts()}
+
+    only_refs = kinds(write("AAA", "bus"), write("BBB", "bus-nightBus"))
+    assert only_refs.get("NL:TST:RouteLink:1") == "refs", only_refs
+    # A different distance is a different link, whatever it points at.
+    other = kinds(write("AAA", "bus"), write("CCC", "bus-nightBus", distance="779"))
+    assert other.get("NL:TST:RouteLink:1") == "own", other
 
 
 def test_latest_per_delivery(tmp_path):

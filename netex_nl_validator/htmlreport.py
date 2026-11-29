@@ -174,6 +174,7 @@ class Corpus:
     documents: list[Document]
     owners: list[Owner]
     own_conflicts: list[dict]      # an id its own codespace uses for several objects
+    ref_conflicts: list[dict]      # the same object delivered per partition, pointing at its own context
     copy_conflicts: list[dict]     # somebody's copy of another party's object differs from it
     rules: list[tuple[str, str, int, int]]   # rule, severity, documents, count
     elapsed: float
@@ -247,6 +248,7 @@ def build(payloads: list[dict], supersede: tuple[str, ...] = ()) -> Corpus:
     return Corpus(documents=sorted(docs.values(), key=lambda d: d.name),
                   owners=sorted(owners.values(), key=lambda o: (-o.score().value, o.code)),
                   own_conflicts=[c for c in conflicts if c.get("kind", "own") == "own"],
+                  ref_conflicts=[c for c in conflicts if c.get("kind") == "refs"],
                   copy_conflicts=[c for c in conflicts if c.get("kind") == "copy"],
                   rules=rules, elapsed=elapsed)
 
@@ -544,10 +546,22 @@ def render_index(corpus: Corpus, stylesheet: str = "style.css") -> str:
 
   <h2>Id's die meer dan één object benoemen <span class="meta">{_num(len(corpus.own_conflicts))}</span></h2>
   <p>Een NeTEx-id hoort één object te identificeren. Deze id's worden door hun eigen codespace voor
-  verschillende objecten gebruikt — vergeleken is de nieuwste levering van elke partitie.</p>
+  inhoudelijk verschillende objecten gebruikt — vergeleken is de nieuwste levering van elke
+  partitie. Objecten die alleen in hun verwijzingen verschillen staan hieronder apart.</p>
   <div class="scroll"><table>
     <thead><tr><th>id</th><th class="n">objecten</th><th>partities</th></tr></thead>
     <tbody>{_conflict_rows(corpus.own_conflicts) or '<tr><td colspan="3">Geen.</td></tr>'}</tbody>
+  </table></div>
+
+  <h2>Hetzelfde object, partitie-eigen verwijzingen
+    <span class="meta">{_num(len(corpus.ref_conflicts))}</span></h2>
+  <p>Dezelfde lijn in twee partities geleverd: identieke inhoud — zelfde afstand, zelfde geometrie —
+  maar verwijzend naar de objecten van de eigen partitie, bijvoorbeeld een RouteLink die in de ene
+  levering naar OperationalContext <code>bus</code> en in de andere naar <code>bus-nightBus</code>
+  wijst. Hetzelfde object dus, geen id-hergebruik, en ze tellen niet mee in de score.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>id</th><th class="n">varianten</th><th>partities</th></tr></thead>
+    <tbody>{_conflict_rows(corpus.ref_conflicts) or '<tr><td colspan="3">Geen.</td></tr>'}</tbody>
   </table></div>
 
   <h2>Afwijkende kopieën van andermans objecten

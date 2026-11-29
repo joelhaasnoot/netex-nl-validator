@@ -217,27 +217,48 @@ def parse_poslist(el: etree._Element | None) -> list[tuple[float, float]]:
     return list(zip(vals[0::2], vals[1::2], strict=False))  # odd counts are reported by GML.posList.A
 
 
-def element_fingerprint(el: etree._Element) -> int:
-    """A digest of what makes an object that object: its type and immediate content.
+def element_fingerprint(el: etree._Element) -> tuple[int, int]:
+    """Two digests of an object: (substance, substance plus the objects it points at).
 
-    Deliberately excludes @version and @id, so the same object re-published in a later delivery
-    fingerprints identically while two different objects sharing an id do not. Only direct children
-    are read, which keeps this linear over the document.
+    The first covers what the thing *is* -- its type, its own text and the text of its children and
+    grandchildren, so a RouteLink's distance and geometry count. The second adds the ref attributes.
+
+    They are separate because an operator delivering the same link in two partitions points it at
+    that partition's own OperationalContext (bus, bus-nightBus): identical geometry and distance,
+    different reference. That is one object described twice, not two objects sharing an id, and
+    only the second digest can tell them apart.
+
+    Both exclude @version and @id, so re-publishing an object later fingerprints identically.
+    Reading two levels keeps the cost bounded; an element's own subtree is not walked in full.
     """
-    parts = [el.tag]
+    substance = [el.tag]
     own = (el.text or "").strip()
     if own:
-        parts.append(own)
+        substance.append(own)
+    refs: list[str] = []
     for child in el:
         if not isinstance(child.tag, str):
             continue
-        parts.append(child.tag)
+        substance.append(child.tag)
         text = (child.text or "").strip()
         if text:
-            parts.append(text)
-        ref = child.get("ref")
-        if ref:
-            parts.append(ref)
+            substance.append(text)
+        if (ref := child.get("ref")):
+            refs.append(ref)
+        for grandchild in child:
+            if not isinstance(grandchild.tag, str):
+                continue
+            substance.append(grandchild.tag)
+            if (text := (grandchild.text or "").strip()):
+                substance.append(text)
+            if (ref := grandchild.get("ref")):
+                refs.append(ref)
+    core = _digest(substance)
+    full = _digest([str(core), *refs]) if refs else core
+    return core, full
+
+
+def _digest(parts: list[str]) -> int:
     return int.from_bytes(hashlib.blake2b("\x1f".join(parts).encode(), digest_size=7).digest(), "big")
 
 

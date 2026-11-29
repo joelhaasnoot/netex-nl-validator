@@ -45,7 +45,8 @@ class FileReport:
     declared_versions: list[str] = field(default_factory=list)
     location_system: str | None = None
     schemas: list[str] = field(default_factory=list)   # schemas the document was validated against
-    ids: dict[str, int] | None = None   # id -> fingerprint, for the cross-file uniqueness check
+    # id -> (substance, substance+refs) fingerprints, for the cross-file uniqueness check
+    ids: dict[str, tuple[int, int]] | None = None
     size_bytes: int = 0
     seconds: float = 0.0
     fatal: str | None = None            # unreadable / not well-formed
