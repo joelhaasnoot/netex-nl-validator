@@ -37,9 +37,13 @@ sudo nginx -t && sudo systemctl reload nginx
 
 Memory decides how fast it runs: a 300 MB export needs about 2.5 GB per worker, and the validator
 sizes its pool from the container's own limit (it reads the cgroup, not the host's free memory).
-The unit asks for 32 GB, which lets all 8 cores work; 8 GB still finishes, with three workers. A full run takes roughly an hour; the
-official NeTEx schema is ~200× slower per element than the profile schema, which is why
-`NETEX_MAX_MB` bounds that pass to documents up to 60 MB.
+The unit asks for 32 GB, which lets all 8 cores work; 8 GB still finishes, with three workers.
+A full run takes roughly an hour, most of it in the business rules.
+
+Schema validation is quick on conforming documents -- the 613 MB national export clears the CEN
+schema in under half a minute -- and slow on broken ones, because libxml2 backtracks through its
+content models for every error. `NETEX_MAX_MB` can bound that pass by document size if a corpus
+ever lands in a bad state; it is unset by default.
 
 ## Docker instead
 
