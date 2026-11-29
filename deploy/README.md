@@ -3,7 +3,7 @@
 The image is built by GitHub Actions and published to `ghcr.io/joelhaasnoot/netex-nl-validator`
 for linux/amd64 and linux/arm64. The server only pulls and runs it.
 
-## Docker + systemd timer (how the server runs it)
+## Docker + systemd timer (how the live copy runs)
 
 A systemd timer running the container's `once` mode beats a long-lived container here: nothing
 idles between runs, the logs land in the journal, a reboot cannot lose the schedule, and
