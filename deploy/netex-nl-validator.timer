@@ -2,7 +2,8 @@
 Description=Nightly NeTEx-NL validation at 03:00
 
 [Timer]
-OnCalendar=*-*-* 03:00:00
+# Explicit zone: the host's systemd runs in UTC, and 03:00 means 03:00 in the Netherlands.
+OnCalendar=*-*-* 03:00:00 Europe/Amsterdam
 # Catch up after a reboot or a suspended host instead of skipping a night.
 Persistent=true
 RandomizedDelaySec=5m
