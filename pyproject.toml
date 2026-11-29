@@ -21,6 +21,7 @@ packages = ["netex_nl_validator"]
 [dependency-groups]
 dev = [
     "pytest>=8",
+    "ruff>=0.17.6",
 ]
 
 [tool.pytest.ini_options]
