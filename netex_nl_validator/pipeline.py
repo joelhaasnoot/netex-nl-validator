@@ -4,9 +4,11 @@ Two validation passes, because the two schemas cost very different amounts of ti
 
 1. every document against the NL profile schema for the version it declares, all business rules,
    and the cross-file id check;
-2. the production documents up to `--netex-max-mb` against the official CEN NeTEx schema, which
-   is roughly two hundred times slower per element and would otherwise run for hours on the
-   national exports.
+2. the production documents against the official CEN NeTEx schema. `--netex-max-mb` can bound
+   this by document size; it defaults to no bound, because a conforming delivery validates
+   quickly (the 613 MB national export takes under half a minute). A delivery that breaks the
+   standard schema is slow to validate, since libxml2 backtracks through its content models on
+   every error, so a corpus in a bad state is where the bound earns its keep.
 
 The reports are merged into one site per run, under a dated folder with `latest` pointing at it.
 """
@@ -38,7 +40,7 @@ def _env(name: str, default: str) -> str:
     return os.environ.get(name, default)
 
 
-def run(data_dir: Path, out_dir: Path, *, jobs: int | None, netex_max_mb: float,
+def run(data_dir: Path, out_dir: Path, *, jobs: int | None, netex_max_mb: float | None,
         fetch: bool = True, keep: int = 14, quiet: bool = False) -> Path:
     """Do one nightly run. Returns the folder holding this run's report."""
     started = time.perf_counter()
@@ -61,9 +63,11 @@ def run(data_dir: Path, out_dir: Path, *, jobs: int | None, netex_max_mb: float,
     validate([str(data_dir), *common, "--xsd", "profile", "--samples", "3",
               "--json", str(profile_json), "--summary-only", "-o", str(run_dir / "summary.txt")])
 
-    _log("pass 2", f"official NeTEx schema, production documents up to {netex_max_mb:g} MB")
-    validate([str(data_dir), *common, "--xsd", "netex", "--no-rules", "--no-global-ids",
-              "--max-size", str(netex_max_mb), "--include", ARCHIVE_EXCLUDED,
+    bound = ["--max-size", str(netex_max_mb)] if netex_max_mb else []
+    _log("pass 2", "official NeTEx schema, production documents"
+         + (f" up to {netex_max_mb:g} MB" if netex_max_mb else ""))
+    validate([str(data_dir), *common, "--xsd", "netex", "--no-rules", "--no-global-ids", *bound,
+              "--include", ARCHIVE_EXCLUDED,
               "--json", str(netex_json), "--summary-only", "-o", os.devnull])
 
     payloads = [json.loads(p.read_text(encoding="utf-8")) for p in (profile_json, netex_json)
@@ -107,8 +111,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="where reports are written (default: $OUT_DIR or /reports)")
     ap.add_argument("-j", "--jobs", type=int, default=int(_env("JOBS", "0")) or None,
                     help="worker processes (default: let the validator decide from CPU and memory)")
-    ap.add_argument("--netex-max-mb", type=float, default=float(_env("NETEX_MAX_MB", "60")),
-                    help="skip documents larger than this in the NeTEx pass (default 60)")
+    ap.add_argument("--netex-max-mb", type=float, default=float(_env("NETEX_MAX_MB", "0")) or None,
+                    help="skip documents larger than this in the NeTEx pass (default: no bound)")
     ap.add_argument("--no-fetch", action="store_true", help="validate the mirror as it is")
     ap.add_argument("--keep", type=int, default=int(_env("KEEP_RUNS", "14")),
                     help="how many dated runs to keep (default 14)")

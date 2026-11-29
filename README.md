@@ -46,6 +46,7 @@ Useful options:
 | `--rule PREFIX` / `--skip PREFIX` | run only, or skip, rules by id prefix, e.g. `--rule DRG.TimetableFrame` or `--skip DRG.GML --skip XSD` |
 | `--xsd netex\|profile\|both\|none` | which schema to validate against (default `netex`, the official CEN schema) |
 | `--netex-version 2.0`, `--netex-xsd PATH` | bundled official schema, or an external one |
+| `--max-size MB` | skip documents larger than this (uncompressed) |
 | `--profile-version 9.3.0\|9.4.0` | force the NL profile schema bundle instead of the declared one |
 | `--xsd-kind plain\|constraints` | `plain` (default) checks structure; `constraints` adds the schema's key/keyref checks |
 | `--reference PATH` / `--no-reference` | central lists used to resolve references (default: `enum/` and `epiap/` next to the data) |
@@ -71,9 +72,14 @@ that each make a single indexed pass over the tree:
 It is off by default because it makes libxml2 fall back to a 16-bit line counter: every element past
 line 65535 is then reported as being on line 65535.
 
-On an M-series Mac the 330 MB national ARR export takes about 23 s end to end (parse 2 s, XSD 2 s,
-rules 19 s) and peaks at about 2 GB RSS. The complete NDOV mirror — 158 documents, 31.6 GB of XML —
-validates in 44 minutes wall clock (2-3 workers; the box was short on free memory at the time).
+On an M-series Mac the 613 MB national ARR export validates against the CEN schema in 27 s, and
+takes about a minute end to end with the business rules. The complete NDOV mirror — around 170
+documents, 35 GB of XML — takes under an hour on 8 workers.
+
+Schema validation is fast on conforming documents and slow on broken ones, because libxml2
+backtracks through its content models for every error: the same file that takes seconds against
+NeTEx 2.0 took half an hour against 1.1, which rejects constructs the profile uses. If a pass
+crawls, suspect the schema before the data.
 
 ### Which file is "latest"?
 

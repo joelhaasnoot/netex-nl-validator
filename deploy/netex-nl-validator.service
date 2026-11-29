@@ -17,7 +17,6 @@ ExecStartPre=-/usr/bin/docker pull --quiet ${IMAGE}
 ExecStart=/usr/bin/docker run --rm --name netex-nl-validator \
     --memory=32g \
     --env TZ=Europe/Amsterdam \
-    --env NETEX_MAX_MB=60 \
     --env KEEP_RUNS=14 \
     --volume netex-data:/data \
     --volume netex-reference:/data-reference \
