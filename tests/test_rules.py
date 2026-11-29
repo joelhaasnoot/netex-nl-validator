@@ -501,8 +501,16 @@ def test_pages_declare_their_encoding(tmp_path):
     page = (tmp_path / "site" / htmlreport.build([payload]).documents[0].page)
     for f in (index, page):
         raw = f.read_bytes()
-        # Declared in the first bytes, so a server that sends bare text/html cannot mislead a browser.
-        assert raw[:40].lower().startswith(b'<meta charset="utf-8">'), raw[:40]
+        head = raw[:512].lower()
+        # A complete document: these pages are served as files, so a missing doctype would put
+        # the browser in quirks mode.
+        assert head.startswith(b"<!doctype html>"), raw[:40]
+        assert b'<html lang="nl">' in head
+        assert raw.rstrip().endswith(b"</html>")
+        # The charset is declared in the first bytes and before the accented <title>, so a server
+        # that sends bare text/html cannot mislead a browser into Latin-1.
+        assert b'<meta charset="utf-8">' in head
+        assert head.index(b'<meta charset="utf-8">') < head.index(b"<title>")
         assert "één × −5 · ja".encode() in raw or f is index
 
 
@@ -530,3 +538,35 @@ def test_test_material_and_stale_files_are_recognised(tmp_path):
     # A date works as well as an age, and the comparison is on publication time, not download time.
     assert published_after(current, parse_since("2020-01-01"))
     assert not published_after(stale, parse_since(datetime.now().strftime("%Y-01-01")))
+
+
+def test_rules_link_to_the_specification_of_the_declared_version():
+    """Every rule resolves to documentation, and to the version the delivery declares."""
+    from netex_nl_validator.rules import RULES
+    from netex_nl_validator.specindex import lookup, version_for, versions
+
+    assert versions() == ["9.3.0", "9.4.0"]
+    # A delivery between documented versions reads against the newest one that is not newer.
+    assert version_for("9.3.2") == "9.3.0"
+    assert version_for("9.9.9") == "9.4.0"
+    assert version_for(None) == "9.4.0"
+
+    every = sorted({f"{p}.{r.suffix}" for r in RULES for p in r.profiles})
+    for rule_id in every:
+        for declared in ("9.3.0", "9.4.0"):
+            link = lookup(rule_id, declared)
+            assert link is not None, (rule_id, declared)
+            assert link.version == declared, (rule_id, declared, link)
+            assert link.url.startswith("https://bison.dova.nu/")
+            assert (f"#page={link.page}" in link.url) == bool(link.page)
+
+    # 9.4.0 prints the rule ids, so every rule lands on a section and page there.
+    assert all(lookup(r, "9.4.0").page for r in every)
+    exact = lookup("DRG.Algemeen.Elementidentificatie.A", "9.4.0")
+    assert (exact.precision, exact.section, exact.page) == ("rule", "11.1", 49)
+    # 9.3.0 states its rules as numbered prose, so it resolves to its own documents, never 9.4.0's.
+    older = lookup("DRG.ServiceFrame.TimingLink.A", "9.3.0")
+    assert older.precision == "document" and "v9.3.0" in older.url
+
+    # A schema message is not a profile rule and gets no link.
+    assert lookup("NeTEx 2.0: Element 'x': not expected", "9.4.0") is None

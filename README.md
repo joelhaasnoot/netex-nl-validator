@@ -5,7 +5,8 @@ Fast validator for Dutch NeTEx deliveries against the **NeTEx-NL 9.4.0.2** profi
 <https://data.ndovloket.nl/netex/>.
 
 **Live report: <https://netex.waarisdetrein.nl>** — regenerated every night at 03:00, scoring each
-data owner and linking every finding back to the file it came from.
+data owner, linking every finding back to the file it came from and every rule to the paragraph
+of the BISON specification that states it, for the profile version that delivery declares.
 
 It validates in two layers:
 
@@ -230,10 +231,13 @@ netex_nl_validator/
   validate.py       profile detection, per-document orchestration
   pipeline.py       the nightly run: fetch, two validation passes, HTML report
   globalids.py      cross-file id uniqueness (on-disk SQLite)
+  specindex.py      rule -> specification paragraph, per profile version
+  specindex.json    that index, built from specs/ by tools/spec_index.py
   htmlreport.py     the report site: scores per data owner, one page per document
   rules/            business rules, one module per frame group
   schemas/netex/    official CEN NeTEx schema (1.1, 1.2) -- the default XSD layer
   schemas/profile/  NL profile XSD per profile version (9.3.0, 9.4.0)
+tools/spec_index.py builds specindex.json from the PDFs in specs/ (needs pdftotext)
 tests/              a conformant sample delivery + mutation tests that must trigger specific rules
 Dockerfile          nightly container (python:3.13-slim, no build toolchain needed)
 docker/entrypoint.sh  "schedule" (waits for RUN_AT) or "once"

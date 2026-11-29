@@ -1,0 +1,2707 @@
+{
+ "documents": {
+  "drg-9.3.0": {
+   "exact": false,
+   "title": "NeTEx-NL // Dienstregeling 9.3.0",
+   "url": "https://bison.dova.nu/sites/default/files/bestanden/NL-NeTEx-dienstregelingexport-v9.3.0.pdf",
+   "version": "9.3.0"
+  },
+  "drg-9.4.0": {
+   "exact": true,
+   "title": "NeTEx-NL // Dienstregeling 9.4.0.2",
+   "url": "https://bison.dova.nu/sites/default/files/bestanden/netex-nl-dienstregeling-v9.4.0.2-release.pdf",
+   "version": "9.4.0"
+  },
+  "elementen-9.3.0": {
+   "exact": false,
+   "title": "NeTEx-NL 9.3.0 (elementdefinities)",
+   "url": "https://bison.dova.nu/sites/default/files/bestanden/NL-NeTEx-elementdefinities-v9.3.0.pdf",
+   "version": "9.3.0"
+  },
+  "flex-9.4.0": {
+   "exact": true,
+   "title": "NeTEx-NL // Flexvervoer 9.4.0.2",
+   "url": "https://bison.dova.nu/sites/default/files/bestanden/netex-nl-flex-v9.4.0.2-release.pdf",
+   "version": "9.4.0"
+  },
+  "profiel-9.3.0": {
+   "exact": false,
+   "title": "NeTEx-NL 9.3.0 (profielbeschrijving)",
+   "url": "https://bison.dova.nu/sites/default/files/bestanden/NL-NeTEx-profielbeschrijving-v9.3.0.pdf",
+   "version": "9.3.0"
+  },
+  "profiel-9.4.0": {
+   "exact": false,
+   "title": "NeTEx-NL 9.4.0.3 (profielbeschrijving)",
+   "url": "https://bison.dova.nu/sites/default/files/bestanden/netex-nl-v9.4.0.3-errata.pdf",
+   "version": "9.4.0"
+  },
+  "veh-9.3.0": {
+   "exact": false,
+   "title": "NeTEx-NL // Voertuigen 9.3.0",
+   "url": "https://bison.dova.nu/sites/default/files/bestanden/NL-NeTEx-voertuigenexport-v9.3.0.pdf",
+   "version": "9.3.0"
+  },
+  "veh-9.4.0": {
+   "exact": true,
+   "title": "NeTEx-NL // Voertuigen 9.4.0.2",
+   "url": "https://bison.dova.nu/sites/default/files/bestanden/netex-nl-voertuigen-v9.4.0.2-release.pdf",
+   "version": "9.4.0"
+  }
+ },
+ "rules": {
+  "9.3.0": {
+   "DRG.Algemeen.Concessiegebonden-vervoer.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.Algemeen.Elementidentificatie.A": {
+    "doc": "profiel-9.3.0",
+    "page": 27,
+    "precision": "section",
+    "section": "5.1",
+    "title": "Identifiers"
+   },
+   "DRG.Algemeen.Presentation": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.Algemeen.Referenties": {
+    "doc": "profiel-9.3.0",
+    "page": 29,
+    "precision": "section",
+    "section": "5.3",
+    "title": "Verwijzingen"
+   },
+   "DRG.Algemeen.Uniekheid": {
+    "doc": "profiel-9.3.0",
+    "page": 27,
+    "precision": "section",
+    "section": "5.1",
+    "title": "Identifiers"
+   },
+   "DRG.CompositeFrame.FrameDefaults.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.CompositeFrame.FrameDefaults.B": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.CompositeFrame.FrameDefaults.C": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.CompositeFrame.FrameDefaults.D": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.CompositeFrame.FrameDefaults.E": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.CompositeFrame.FrameDefaults.F": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.CompositeFrame.FrameDefaults.G": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.CompositeFrame.Frameversie": {
+    "doc": "profiel-9.3.0",
+    "page": 28,
+    "precision": "section",
+    "section": "5.2",
+    "title": "Versie-attribuut"
+   },
+   "DRG.CompositeFrame.TypeOfFrameRef": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.CompositeFrame.ValidBetween.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.CompositeFrame.ValidBetween.B": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.CompositeFrame.ValidBetween.C": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.CompositeFrame.frames": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.GML.pos.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.GML.posList.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.InfrastructureFrame.ActivationPoint": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.InfrastructureFrame.ActivationPoint.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.InfrastructureFrame.TypeOfFrameRef": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.Levering.Profielversie": {
+    "doc": "profiel-9.3.0",
+    "page": 28,
+    "precision": "section",
+    "section": "5.2",
+    "title": "Versie-attribuut"
+   },
+   "DRG.ResourceFrame.Authority": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ResourceFrame.Branding": {
+    "doc": "veh-9.3.0",
+    "page": 18,
+    "precision": "element",
+    "section": "4.2.3",
+    "title": "Branding"
+   },
+   "DRG.ResourceFrame.DataSource": {
+    "doc": "veh-9.3.0",
+    "page": 18,
+    "precision": "element",
+    "section": "4.2.1",
+    "title": "DataSource"
+   },
+   "DRG.ResourceFrame.OperationalContext.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ResourceFrame.OperationalContext.B": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ResourceFrame.Operator": {
+    "doc": "veh-9.3.0",
+    "page": 19,
+    "precision": "element",
+    "section": "4.2.4",
+    "title": "Operator"
+   },
+   "DRG.ResourceFrame.PassengerCapacity.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ResourceFrame.PassengerCapacity.B": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ResourceFrame.ResponsibilitySet": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ResourceFrame.ServiceFacilitySet.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ResourceFrame.ServiceFacilitySet.B": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ResourceFrame.ServiceFacilitySet.C": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ResourceFrame.ServiceFacilitySet.D": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ResourceFrame.TransportAdministrativeZone": {
+    "doc": "veh-9.3.0",
+    "page": 21,
+    "precision": "element",
+    "section": "4.2.7",
+    "title": "TransportAdministrativeZone"
+   },
+   "DRG.ResourceFrame.TypeOfFrameRef": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ResourceFrame.TypeOfProductCategory": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ResourceFrame.VehicleType": {
+    "doc": "veh-9.3.0",
+    "page": 13,
+    "precision": "element",
+    "section": "3.1.1",
+    "title": "VehicleType"
+   },
+   "DRG.ResourceFrame.VehicleType.A": {
+    "doc": "veh-9.3.0",
+    "page": 13,
+    "precision": "element",
+    "section": "3.1.1",
+    "title": "VehicleType"
+   },
+   "DRG.ServiceCalendarFrame.DayType": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceCalendarFrame.DayTypeAssignment": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceCalendarFrame.Timeband": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceCalendarFrame.TypeOfFrameRef": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.AccessibilityAssessment": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.DestinationDisplay": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.DestinationDisplay.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.DestinationDisplayVariant.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.DestinationDisplayVariant.B": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.DestinationDisplayVariant.Extensions.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.FlexibleStopAssignment": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.JourneyLayover.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.JourneyRunTime.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.JourneyRunTime.B": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.JourneyWaitTime.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.Line": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.Line.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.Line.B": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.Line.C": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.Line.D": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.Line.E": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.Notice": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.NoticeAssignment": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.PassengerStopAssignment": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.PassengerStopAssignment.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.PassengerStopAssignment.B": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.PointOnLink.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.PointOnRoute.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.PointProjection.B": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.Route": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.Route.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.RouteLink": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.RouteLink.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.RouteLink.B": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.RoutePoint": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.ScheduledStopPoint": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.ScheduledStopPoint.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.ServiceJourneyPattern": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.ServiceJourneyPattern.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.StopArea": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.StopArea.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.StopPointInJourneyPattern.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.StopPointInJourneyPattern.B": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.StopPointInJourneyPattern.C": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.StopPointInJourneyPattern.D": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.StopPointInJourneyPattern.E": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.StopPointInJourneyPattern.F": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.TimeDemandType": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.TimingLink": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.TimingLink.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.TimingPoint": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.TimingPoint.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.TimingPointInJourneyPattern.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.TimingPointInJourneyPattern.B": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.TimingPointInJourneyPattern.C": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.TypeOfFrameRef": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.Via.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.ServiceFrame.passingThrough.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.TimetableFrame.AvailabilityCondition": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.TimetableFrame.AvailabilityCondition.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.TimetableFrame.AvailabilityCondition.B": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.TimetableFrame.DeadRun": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.TimetableFrame.DeadRun.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.TimetableFrame.NoticeAssignment.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.TimetableFrame.ServiceJourney": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.TimetableFrame.ServiceJourney.B": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.TimetableFrame.ServiceJourney.C": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.TimetableFrame.ServiceJourney.D": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.TimetableFrame.ServiceJourney.E": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.TimetableFrame.ServiceJourney.F": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.TimetableFrame.ServiceJourney.G": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.TimetableFrame.ServiceJourney.H": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.TimetableFrame.ServiceJourneyInterchange": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.TimetableFrame.TypeOfFrameRef": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.VehicleScheduleFrame.Block": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.VehicleScheduleFrame.Block.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.VehicleScheduleFrame.Block.B": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.VehicleScheduleFrame.Block.C": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.VehicleScheduleFrame.Block.D": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "DRG.VehicleScheduleFrame.TypeOfFrameRef": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.Algemeen.Concessiegebonden-vervoer.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.Algemeen.Elementidentificatie.A": {
+    "doc": "profiel-9.3.0",
+    "page": 27,
+    "precision": "section",
+    "section": "5.1",
+    "title": "Identifiers"
+   },
+   "FLEX.Algemeen.Presentation": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.Algemeen.Referenties": {
+    "doc": "profiel-9.3.0",
+    "page": 29,
+    "precision": "section",
+    "section": "5.3",
+    "title": "Verwijzingen"
+   },
+   "FLEX.Algemeen.Uniekheid": {
+    "doc": "profiel-9.3.0",
+    "page": 27,
+    "precision": "section",
+    "section": "5.1",
+    "title": "Identifiers"
+   },
+   "FLEX.CompositeFrame.FrameDefaults.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.CompositeFrame.FrameDefaults.B": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.CompositeFrame.FrameDefaults.C": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.CompositeFrame.FrameDefaults.D": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.CompositeFrame.FrameDefaults.E": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.CompositeFrame.FrameDefaults.F": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.CompositeFrame.FrameDefaults.G": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.CompositeFrame.Frameversie": {
+    "doc": "profiel-9.3.0",
+    "page": 28,
+    "precision": "section",
+    "section": "5.2",
+    "title": "Versie-attribuut"
+   },
+   "FLEX.CompositeFrame.TypeOfFrameRef": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.CompositeFrame.ValidBetween.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.CompositeFrame.ValidBetween.B": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.CompositeFrame.ValidBetween.C": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.CompositeFrame.frames": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.GML.pos.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.GML.posList.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.InfrastructureFrame.ActivationPoint": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.InfrastructureFrame.ActivationPoint.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.InfrastructureFrame.TypeOfFrameRef": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.Levering.Profielversie": {
+    "doc": "profiel-9.3.0",
+    "page": 28,
+    "precision": "section",
+    "section": "5.2",
+    "title": "Versie-attribuut"
+   },
+   "FLEX.ResourceFrame.Authority": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.ResourceFrame.Branding": {
+    "doc": "veh-9.3.0",
+    "page": 18,
+    "precision": "element",
+    "section": "4.2.3",
+    "title": "Branding"
+   },
+   "FLEX.ResourceFrame.DataSource": {
+    "doc": "veh-9.3.0",
+    "page": 18,
+    "precision": "element",
+    "section": "4.2.1",
+    "title": "DataSource"
+   },
+   "FLEX.ResourceFrame.OperationalContext.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.ResourceFrame.OperationalContext.B": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.ResourceFrame.Operator": {
+    "doc": "veh-9.3.0",
+    "page": 19,
+    "precision": "element",
+    "section": "4.2.4",
+    "title": "Operator"
+   },
+   "FLEX.ResourceFrame.PassengerCapacity.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.ResourceFrame.PassengerCapacity.B": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.ResourceFrame.ResponsibilitySet": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.ResourceFrame.ServiceFacilitySet.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.ResourceFrame.ServiceFacilitySet.B": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.ResourceFrame.ServiceFacilitySet.C": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.ResourceFrame.ServiceFacilitySet.D": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.ResourceFrame.TransportAdministrativeZone": {
+    "doc": "veh-9.3.0",
+    "page": 21,
+    "precision": "element",
+    "section": "4.2.7",
+    "title": "TransportAdministrativeZone"
+   },
+   "FLEX.ResourceFrame.TypeOfFrameRef": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.ResourceFrame.TypeOfProductCategory": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.ResourceFrame.VehicleType": {
+    "doc": "veh-9.3.0",
+    "page": 13,
+    "precision": "element",
+    "section": "3.1.1",
+    "title": "VehicleType"
+   },
+   "FLEX.ResourceFrame.VehicleType.A": {
+    "doc": "veh-9.3.0",
+    "page": 13,
+    "precision": "element",
+    "section": "3.1.1",
+    "title": "VehicleType"
+   },
+   "FLEX.ServiceFrame.FlexibleStopAssignment": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.ServiceFrame.Line.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.ServiceFrame.Line.B": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.ServiceFrame.Line.C": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.ServiceFrame.Line.D": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.ServiceFrame.Line.E": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.ServiceFrame.PassengerStopAssignment": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.ServiceFrame.PassengerStopAssignment.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.ServiceFrame.PassengerStopAssignment.B": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.ServiceFrame.ScheduledStopPoint": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.ServiceFrame.ScheduledStopPoint.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.ServiceFrame.ServiceJourneyPattern": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.ServiceFrame.ServiceJourneyPattern.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.ServiceFrame.StopPointInJourneyPattern.B": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.ServiceFrame.StopPointInJourneyPattern.C": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.ServiceFrame.TimingLink": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.ServiceFrame.TimingLink.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.ServiceFrame.TypeOfFrameRef": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.SiteFrame.TypeOfFrameRef": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.TimetableFrame.AvailabilityCondition": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.TimetableFrame.AvailabilityCondition.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.TimetableFrame.AvailabilityCondition.B": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.TimetableFrame.NoticeAssignment.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.TimetableFrame.ServiceJourney": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.TimetableFrame.ServiceJourney.B": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "FLEX.TimetableFrame.TypeOfFrameRef": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "REF.Algemeen.Elementidentificatie.A": {
+    "doc": "profiel-9.3.0",
+    "page": 27,
+    "precision": "section",
+    "section": "5.1",
+    "title": "Identifiers"
+   },
+   "REF.Algemeen.Presentation": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "REF.Algemeen.Referenties": {
+    "doc": "profiel-9.3.0",
+    "page": 29,
+    "precision": "section",
+    "section": "5.3",
+    "title": "Verwijzingen"
+   },
+   "REF.Algemeen.Uniekheid": {
+    "doc": "profiel-9.3.0",
+    "page": 27,
+    "precision": "section",
+    "section": "5.1",
+    "title": "Identifiers"
+   },
+   "REF.GML.pos.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "REF.GML.posList.A": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
+   "VEH.Algemeen.Elementidentificatie.A": {
+    "doc": "profiel-9.3.0",
+    "page": 27,
+    "precision": "section",
+    "section": "5.1",
+    "title": "Identifiers"
+   },
+   "VEH.Algemeen.Presentation": {
+    "doc": "elementen-9.3.0",
+    "precision": "document"
+   },
+   "VEH.Algemeen.Referenties": {
+    "doc": "profiel-9.3.0",
+    "page": 29,
+    "precision": "section",
+    "section": "5.3",
+    "title": "Verwijzingen"
+   },
+   "VEH.Algemeen.Uniekheid": {
+    "doc": "profiel-9.3.0",
+    "page": 27,
+    "precision": "section",
+    "section": "5.1",
+    "title": "Identifiers"
+   },
+   "VEH.CompositeFrame.FrameDefaults.A": {
+    "doc": "elementen-9.3.0",
+    "precision": "document"
+   },
+   "VEH.CompositeFrame.FrameDefaults.B": {
+    "doc": "elementen-9.3.0",
+    "precision": "document"
+   },
+   "VEH.CompositeFrame.FrameDefaults.C": {
+    "doc": "elementen-9.3.0",
+    "precision": "document"
+   },
+   "VEH.CompositeFrame.FrameDefaults.D": {
+    "doc": "elementen-9.3.0",
+    "precision": "document"
+   },
+   "VEH.CompositeFrame.FrameDefaults.E": {
+    "doc": "elementen-9.3.0",
+    "precision": "document"
+   },
+   "VEH.CompositeFrame.FrameDefaults.F": {
+    "doc": "elementen-9.3.0",
+    "precision": "document"
+   },
+   "VEH.CompositeFrame.FrameDefaults.G": {
+    "doc": "elementen-9.3.0",
+    "precision": "document"
+   },
+   "VEH.CompositeFrame.TypeOfFrameRef": {
+    "doc": "elementen-9.3.0",
+    "precision": "document"
+   },
+   "VEH.GML.pos.A": {
+    "doc": "elementen-9.3.0",
+    "precision": "document"
+   },
+   "VEH.GML.posList.A": {
+    "doc": "elementen-9.3.0",
+    "precision": "document"
+   },
+   "VEH.Levering.Profielversie": {
+    "doc": "profiel-9.3.0",
+    "page": 28,
+    "precision": "section",
+    "section": "5.2",
+    "title": "Versie-attribuut"
+   },
+   "VEH.ResourceFrame.Authority": {
+    "doc": "elementen-9.3.0",
+    "precision": "document"
+   },
+   "VEH.ResourceFrame.Branding": {
+    "doc": "veh-9.3.0",
+    "page": 18,
+    "precision": "element",
+    "section": "4.2.3",
+    "title": "Branding"
+   },
+   "VEH.ResourceFrame.DataSource": {
+    "doc": "veh-9.3.0",
+    "page": 18,
+    "precision": "element",
+    "section": "4.2.1",
+    "title": "DataSource"
+   },
+   "VEH.ResourceFrame.Operator": {
+    "doc": "veh-9.3.0",
+    "page": 19,
+    "precision": "element",
+    "section": "4.2.4",
+    "title": "Operator"
+   },
+   "VEH.ResourceFrame.PassengerCapacity.A": {
+    "doc": "elementen-9.3.0",
+    "precision": "document"
+   },
+   "VEH.ResourceFrame.PassengerCapacity.B": {
+    "doc": "elementen-9.3.0",
+    "precision": "document"
+   },
+   "VEH.ResourceFrame.ResponsibilitySet": {
+    "doc": "elementen-9.3.0",
+    "precision": "document"
+   },
+   "VEH.ResourceFrame.ServiceFacilitySet.A": {
+    "doc": "elementen-9.3.0",
+    "precision": "document"
+   },
+   "VEH.ResourceFrame.ServiceFacilitySet.B": {
+    "doc": "elementen-9.3.0",
+    "precision": "document"
+   },
+   "VEH.ResourceFrame.ServiceFacilitySet.C": {
+    "doc": "elementen-9.3.0",
+    "precision": "document"
+   },
+   "VEH.ResourceFrame.ServiceFacilitySet.D": {
+    "doc": "elementen-9.3.0",
+    "precision": "document"
+   },
+   "VEH.ResourceFrame.TransportAdministrativeZone": {
+    "doc": "veh-9.3.0",
+    "page": 21,
+    "precision": "element",
+    "section": "4.2.7",
+    "title": "TransportAdministrativeZone"
+   },
+   "VEH.ResourceFrame.TypeOfFrameRef": {
+    "doc": "elementen-9.3.0",
+    "precision": "document"
+   },
+   "VEH.ResourceFrame.TypeOfProductCategory": {
+    "doc": "elementen-9.3.0",
+    "precision": "document"
+   },
+   "VEH.ResourceFrame.ValidBetween.A": {
+    "doc": "elementen-9.3.0",
+    "precision": "document"
+   },
+   "VEH.ResourceFrame.ValidBetween.B": {
+    "doc": "elementen-9.3.0",
+    "precision": "document"
+   },
+   "VEH.ResourceFrame.ValidBetween.C": {
+    "doc": "elementen-9.3.0",
+    "precision": "document"
+   },
+   "VEH.ResourceFrame.Vehicle": {
+    "doc": "veh-9.3.0",
+    "page": 15,
+    "precision": "element",
+    "section": "3.1.2",
+    "title": "Vehicle"
+   },
+   "VEH.ResourceFrame.VehicleType": {
+    "doc": "veh-9.3.0",
+    "page": 13,
+    "precision": "element",
+    "section": "3.1.1",
+    "title": "VehicleType"
+   },
+   "VEH.ResourceFrame.VehicleType.A": {
+    "doc": "veh-9.3.0",
+    "page": 13,
+    "precision": "element",
+    "section": "3.1.1",
+    "title": "VehicleType"
+   }
+  },
+  "9.4.0": {
+   "DRG.Algemeen.Concessiegebonden-vervoer.A": {
+    "doc": "drg-9.4.0",
+    "page": 49,
+    "precision": "rule",
+    "section": "11.2",
+    "title": "Concessiegebonden-vervoer"
+   },
+   "DRG.Algemeen.Elementidentificatie.A": {
+    "doc": "drg-9.4.0",
+    "page": 49,
+    "precision": "rule",
+    "section": "11.1",
+    "title": "Elementidentificatie"
+   },
+   "DRG.Algemeen.Presentation": {
+    "doc": "drg-9.4.0",
+    "page": 50,
+    "precision": "rule",
+    "section": "11.8",
+    "title": "RGB-kleur"
+   },
+   "DRG.Algemeen.Referenties": {
+    "doc": "profiel-9.4.0",
+    "page": 26,
+    "precision": "section",
+    "section": "5.3",
+    "title": "Verwijzingen"
+   },
+   "DRG.Algemeen.Uniekheid": {
+    "doc": "profiel-9.4.0",
+    "page": 25,
+    "precision": "section",
+    "section": "5.1",
+    "title": "Identifiers"
+   },
+   "DRG.CompositeFrame.FrameDefaults.A": {
+    "doc": "drg-9.4.0",
+    "page": 57,
+    "precision": "rule",
+    "section": "13.3",
+    "title": "DefaultCodespaceRef"
+   },
+   "DRG.CompositeFrame.FrameDefaults.B": {
+    "doc": "drg-9.4.0",
+    "page": 58,
+    "precision": "rule",
+    "section": "13.3",
+    "title": "DefaultDataSourceRef"
+   },
+   "DRG.CompositeFrame.FrameDefaults.C": {
+    "doc": "drg-9.4.0",
+    "page": 58,
+    "precision": "rule",
+    "section": "13.3",
+    "title": "DefaultResponsibilitySetRef"
+   },
+   "DRG.CompositeFrame.FrameDefaults.D": {
+    "doc": "drg-9.4.0",
+    "page": 58,
+    "precision": "rule",
+    "section": "13.3",
+    "title": "Timezone"
+   },
+   "DRG.CompositeFrame.FrameDefaults.E": {
+    "doc": "drg-9.4.0",
+    "page": 58,
+    "precision": "rule",
+    "section": "13.3",
+    "title": "DefaultLocationSystem"
+   },
+   "DRG.CompositeFrame.FrameDefaults.F": {
+    "doc": "drg-9.4.0",
+    "page": 58,
+    "precision": "rule",
+    "section": "13.3",
+    "title": "DefaultSystemOfUnits"
+   },
+   "DRG.CompositeFrame.FrameDefaults.G": {
+    "doc": "drg-9.4.0",
+    "page": 58,
+    "precision": "rule",
+    "section": "13.3",
+    "title": "DefaultCurrency"
+   },
+   "DRG.CompositeFrame.Frameversie": {
+    "doc": "profiel-9.4.0",
+    "page": 26,
+    "precision": "section",
+    "section": "5.2",
+    "title": "Versie-attribuut"
+   },
+   "DRG.CompositeFrame.TypeOfFrameRef": {
+    "doc": "drg-9.4.0",
+    "page": 57,
+    "precision": "rule",
+    "section": "13.2",
+    "title": "TypeOfFrameRef NL_TT_BASELINE"
+   },
+   "DRG.CompositeFrame.ValidBetween.A": {
+    "doc": "drg-9.4.0",
+    "page": 56,
+    "precision": "rule",
+    "section": "13.1",
+    "title": "Leveringgeldigheid valt in de toekomst"
+   },
+   "DRG.CompositeFrame.ValidBetween.B": {
+    "doc": "drg-9.4.0",
+    "page": 57,
+    "precision": "rule",
+    "section": "13.1",
+    "title": "Leveringgeldigheid minimaal één dag"
+   },
+   "DRG.CompositeFrame.ValidBetween.C": {
+    "doc": "drg-9.4.0",
+    "page": 57,
+    "precision": "rule",
+    "section": "13.1",
+    "title": "Tijdgedeelte is gelijk aan ‘T00:00:00’"
+   },
+   "DRG.CompositeFrame.frames": {
+    "doc": "drg-9.4.0",
+    "page": 59,
+    "precision": "rule",
+    "section": "13.4",
+    "title": "Correcte Frames"
+   },
+   "DRG.GML.pos.A": {
+    "doc": "drg-9.4.0",
+    "page": 120,
+    "precision": "rule",
+    "section": "20.1",
+    "title": "Coördinaten"
+   },
+   "DRG.GML.posList.A": {
+    "doc": "drg-9.4.0",
+    "page": 121,
+    "precision": "rule",
+    "section": "20.2",
+    "title": "Paden"
+   },
+   "DRG.InfrastructureFrame.ActivationPoint": {
+    "doc": "drg-9.4.0",
+    "page": 74,
+    "precision": "element",
+    "section": "15.2.1",
+    "title": "ActivationPoint"
+   },
+   "DRG.InfrastructureFrame.ActivationPoint.A": {
+    "doc": "drg-9.4.0",
+    "page": 75,
+    "precision": "rule",
+    "section": "15.2.1",
+    "title": "KarAddress"
+   },
+   "DRG.InfrastructureFrame.TypeOfFrameRef": {
+    "doc": "drg-9.4.0",
+    "page": 74,
+    "precision": "rule",
+    "section": "15.1",
+    "title": "TypeOfFrameRef NL_TT_INFRA"
+   },
+   "DRG.Levering.Profielversie": {
+    "doc": "profiel-9.4.0",
+    "page": 26,
+    "precision": "section",
+    "section": "5.2",
+    "title": "Versie-attribuut"
+   },
+   "DRG.ResourceFrame.Authority": {
+    "doc": "drg-9.4.0",
+    "page": 66,
+    "precision": "element",
+    "section": "14.5.3",
+    "title": "Authority"
+   },
+   "DRG.ResourceFrame.Branding": {
+    "doc": "drg-9.4.0",
+    "page": 64,
+    "precision": "element",
+    "section": "14.4.1",
+    "title": "Branding"
+   },
+   "DRG.ResourceFrame.DataSource": {
+    "doc": "drg-9.4.0",
+    "page": 61,
+    "precision": "element",
+    "section": "14.2.1",
+    "title": "DataSource"
+   },
+   "DRG.ResourceFrame.OperationalContext.A": {
+    "doc": "drg-9.4.0",
+    "page": 67,
+    "precision": "rule",
+    "section": "14.6.1",
+    "title": "VehicleMode"
+   },
+   "DRG.ResourceFrame.OperationalContext.B": {
+    "doc": "drg-9.4.0",
+    "page": 67,
+    "precision": "rule",
+    "section": "14.6.1",
+    "title": "TransportSubmode"
+   },
+   "DRG.ResourceFrame.Operator": {
+    "doc": "drg-9.4.0",
+    "page": 65,
+    "precision": "element",
+    "section": "14.5.1",
+    "title": "Operator"
+   },
+   "DRG.ResourceFrame.PassengerCapacity.A": {
+    "doc": "drg-9.4.0",
+    "page": 70,
+    "precision": "rule",
+    "section": "14.7.3",
+    "title": "FareClass"
+   },
+   "DRG.ResourceFrame.PassengerCapacity.B": {
+    "doc": "drg-9.4.0",
+    "page": 70,
+    "precision": "rule",
+    "section": "14.7.3",
+    "title": "TotalCapacity = SeatingCapacity + StandingCapacity"
+   },
+   "DRG.ResourceFrame.ResponsibilitySet": {
+    "doc": "drg-9.4.0",
+    "page": 62,
+    "precision": "element",
+    "section": "14.3.1",
+    "title": "ResponsibilitySet"
+   },
+   "DRG.ResourceFrame.ServiceFacilitySet.A": {
+    "doc": "drg-9.4.0",
+    "page": 72,
+    "precision": "rule",
+    "section": "14.7.5",
+    "title": "PassengerCommsFacilityList"
+   },
+   "DRG.ResourceFrame.ServiceFacilitySet.B": {
+    "doc": "drg-9.4.0",
+    "page": 72,
+    "precision": "rule",
+    "section": "14.7.5",
+    "title": "SanitaryFacilityList"
+   },
+   "DRG.ResourceFrame.ServiceFacilitySet.C": {
+    "doc": "drg-9.4.0",
+    "page": 72,
+    "precision": "rule",
+    "section": "14.7.5",
+    "title": "TicketingServiceFacilityList"
+   },
+   "DRG.ResourceFrame.ServiceFacilitySet.D": {
+    "doc": "drg-9.4.0",
+    "page": 72,
+    "precision": "rule",
+    "section": "14.7.5",
+    "title": "VehicleAccessFacilityList"
+   },
+   "DRG.ResourceFrame.TransportAdministrativeZone": {
+    "doc": "drg-9.4.0",
+    "page": 73,
+    "precision": "element",
+    "section": "14.8.1",
+    "title": "TransportAdministrativeZone"
+   },
+   "DRG.ResourceFrame.TypeOfFrameRef": {
+    "doc": "drg-9.4.0",
+    "page": 61,
+    "precision": "rule",
+    "section": "14.1",
+    "title": "TypeOfFrameRef NL_TT_RESOURCE"
+   },
+   "DRG.ResourceFrame.TypeOfProductCategory": {
+    "doc": "drg-9.4.0",
+    "page": 65,
+    "precision": "element",
+    "section": "14.4.2",
+    "title": "TypeOfProductCategory"
+   },
+   "DRG.ResourceFrame.VehicleType": {
+    "doc": "drg-9.4.0",
+    "page": 68,
+    "precision": "element",
+    "section": "14.7.1",
+    "title": "VehicleType"
+   },
+   "DRG.ResourceFrame.VehicleType.A": {
+    "doc": "drg-9.4.0",
+    "page": 69,
+    "precision": "rule",
+    "section": "14.7.1",
+    "title": "FuelType"
+   },
+   "DRG.ServiceCalendarFrame.DayType": {
+    "doc": "drg-9.4.0",
+    "page": 114,
+    "precision": "element",
+    "section": "18.2.1",
+    "title": "DayType"
+   },
+   "DRG.ServiceCalendarFrame.DayTypeAssignment": {
+    "doc": "drg-9.4.0",
+    "page": 115,
+    "precision": "element",
+    "section": "18.3.1",
+    "title": "DayTypeAssignment"
+   },
+   "DRG.ServiceCalendarFrame.Timeband": {
+    "doc": "drg-9.4.0",
+    "page": 116,
+    "precision": "element",
+    "section": "18.4.1",
+    "title": "Timeband"
+   },
+   "DRG.ServiceCalendarFrame.TypeOfFrameRef": {
+    "doc": "drg-9.4.0",
+    "page": 113,
+    "precision": "rule",
+    "section": "18.1",
+    "title": "TypeOfFrameRef NL_TT_CALENDAR"
+   },
+   "DRG.ServiceFrame.AccessibilityAssessment": {
+    "doc": "drg-9.4.0",
+    "page": 84,
+    "precision": "element",
+    "section": "16.6.2",
+    "title": "AccessibilityAssessment"
+   },
+   "DRG.ServiceFrame.DestinationDisplay": {
+    "doc": "drg-9.4.0",
+    "page": 85,
+    "precision": "element",
+    "section": "16.7.1",
+    "title": "DestinationDisplay"
+   },
+   "DRG.ServiceFrame.DestinationDisplay.A": {
+    "doc": "drg-9.4.0",
+    "page": 85,
+    "precision": "rule",
+    "section": "16.7.1",
+    "title": "DestinationCode"
+   },
+   "DRG.ServiceFrame.DestinationDisplayVariant.A": {
+    "doc": "drg-9.4.0",
+    "page": 87,
+    "precision": "rule",
+    "section": "16.7.6",
+    "title": "Lengtevarianten compleetheid"
+   },
+   "DRG.ServiceFrame.DestinationDisplayVariant.B": {
+    "doc": "drg-9.4.0",
+    "page": 87,
+    "precision": "rule",
+    "section": "16.7.6",
+    "title": "Lengtevarianten correctheid"
+   },
+   "DRG.ServiceFrame.DestinationDisplayVariant.Extensions.A": {
+    "doc": "drg-9.4.0",
+    "page": 87,
+    "precision": "rule",
+    "section": "16.7.7",
+    "title": "Lengtevariant referentie"
+   },
+   "DRG.ServiceFrame.FlexibleStopAssignment": {
+    "doc": "flex-9.4.0",
+    "page": 64,
+    "precision": "element",
+    "section": "11.7",
+    "title": "FlexibleStopAssignment"
+   },
+   "DRG.ServiceFrame.JourneyLayover.A": {
+    "doc": "drg-9.4.0",
+    "page": 103,
+    "precision": "rule",
+    "section": "16.15.7",
+    "title": "Realistische waarde"
+   },
+   "DRG.ServiceFrame.JourneyRunTime.A": {
+    "doc": "drg-9.4.0",
+    "page": 101,
+    "precision": "rule",
+    "section": "16.15.3",
+    "title": "Uniekheid"
+   },
+   "DRG.ServiceFrame.JourneyRunTime.B": {
+    "doc": "drg-9.4.0",
+    "page": 101,
+    "precision": "rule",
+    "section": "16.15.3",
+    "title": "Realistische waarde"
+   },
+   "DRG.ServiceFrame.JourneyWaitTime.A": {
+    "doc": "drg-9.4.0",
+    "page": 102,
+    "precision": "rule",
+    "section": "16.15.5",
+    "title": "Realistische waarde"
+   },
+   "DRG.ServiceFrame.Line": {
+    "doc": "drg-9.4.0",
+    "page": 82,
+    "precision": "element",
+    "section": "16.6.1",
+    "title": "Line"
+   },
+   "DRG.ServiceFrame.Line.A": {
+    "doc": "drg-9.4.0",
+    "page": 84,
+    "precision": "rule",
+    "section": "16.6.1",
+    "title": "VehicleMode"
+   },
+   "DRG.ServiceFrame.Line.B": {
+    "doc": "drg-9.4.0",
+    "page": 84,
+    "precision": "rule",
+    "section": "16.6.1",
+    "title": "TransportSubmode"
+   },
+   "DRG.ServiceFrame.Line.C": {
+    "doc": "drg-9.4.0",
+    "page": 84,
+    "precision": "rule",
+    "section": "16.6.1",
+    "title": "LinePlanningNumber"
+   },
+   "DRG.ServiceFrame.Line.D": {
+    "doc": "drg-9.4.0",
+    "page": 84,
+    "precision": "rule",
+    "section": "16.6.1",
+    "title": "ExternalLineRef"
+   },
+   "DRG.ServiceFrame.Line.E": {
+    "doc": "drg-9.4.0",
+    "page": 84,
+    "precision": "rule",
+    "section": "16.6.1",
+    "title": "GroupOfLines indeling"
+   },
+   "DRG.ServiceFrame.Notice": {
+    "doc": "drg-9.4.0",
+    "page": 103,
+    "precision": "element",
+    "section": "16.16.1",
+    "title": "Notice"
+   },
+   "DRG.ServiceFrame.NoticeAssignment": {
+    "doc": "drg-9.4.0",
+    "page": 104,
+    "precision": "element",
+    "section": "16.17.1",
+    "title": "NoticeAssignment"
+   },
+   "DRG.ServiceFrame.PassengerStopAssignment": {
+    "doc": "drg-9.4.0",
+    "page": 93,
+    "precision": "element",
+    "section": "16.11",
+    "title": "PassengerStopAssignment"
+   },
+   "DRG.ServiceFrame.PassengerStopAssignment.A": {
+    "doc": "drg-9.4.0",
+    "page": 93,
+    "precision": "rule",
+    "section": "16.11",
+    "title": "QuayRef is verplicht"
+   },
+   "DRG.ServiceFrame.PassengerStopAssignment.B": {
+    "doc": "drg-9.4.0",
+    "page": 93,
+    "precision": "rule",
+    "section": "16.11",
+    "title": "PassengerStopAssignment volledig"
+   },
+   "DRG.ServiceFrame.PointOnLink.A": {
+    "doc": "drg-9.4.0",
+    "page": 80,
+    "precision": "rule",
+    "section": "16.4.3",
+    "title": "DistanceFromStart RouteLink.Distance"
+   },
+   "DRG.ServiceFrame.PointOnRoute.A": {
+    "doc": "drg-9.4.0",
+    "page": 81,
+    "precision": "rule",
+    "section": "16.5.3",
+    "title": "OnwardRouteLink begint bij RoutePointRef"
+   },
+   "DRG.ServiceFrame.PointProjection.B": {
+    "doc": "drg-9.4.0",
+    "page": 90,
+    "precision": "rule",
+    "section": "16.8.1",
+    "title": "Projecteer op een RoutePoint"
+   },
+   "DRG.ServiceFrame.Route": {
+    "doc": "drg-9.4.0",
+    "page": 80,
+    "precision": "element",
+    "section": "16.5.1",
+    "title": "Route"
+   },
+   "DRG.ServiceFrame.Route.A": {
+    "doc": "drg-9.4.0",
+    "page": 80,
+    "precision": "element",
+    "section": "16.5.1",
+    "title": "Route"
+   },
+   "DRG.ServiceFrame.RouteLink": {
+    "doc": "drg-9.4.0",
+    "page": 78,
+    "precision": "element",
+    "section": "16.4.1",
+    "title": "RouteLink"
+   },
+   "DRG.ServiceFrame.RouteLink.A": {
+    "doc": "drg-9.4.0",
+    "page": 79,
+    "precision": "rule",
+    "section": "16.4.1",
+    "title": "Minimale afstand"
+   },
+   "DRG.ServiceFrame.RouteLink.B": {
+    "doc": "drg-9.4.0",
+    "page": 79,
+    "precision": "rule",
+    "section": "16.4.1",
+    "title": "Geografisch pad"
+   },
+   "DRG.ServiceFrame.RoutePoint": {
+    "doc": "drg-9.4.0",
+    "page": 77,
+    "precision": "element",
+    "section": "16.3.1",
+    "title": "RoutePoint"
+   },
+   "DRG.ServiceFrame.ScheduledStopPoint": {
+    "doc": "drg-9.4.0",
+    "page": 89,
+    "precision": "element",
+    "section": "16.8.1",
+    "title": "ScheduledStopPoint"
+   },
+   "DRG.ServiceFrame.ScheduledStopPoint.A": {
+    "doc": "drg-9.4.0",
+    "page": 90,
+    "precision": "rule",
+    "section": "16.8.1",
+    "title": "UserStopCode"
+   },
+   "DRG.ServiceFrame.ServiceJourneyPattern": {
+    "doc": "drg-9.4.0",
+    "page": 96,
+    "precision": "element",
+    "section": "16.14.1",
+    "title": "ServiceJourneyPattern"
+   },
+   "DRG.ServiceFrame.ServiceJourneyPattern.A": {
+    "doc": "drg-9.4.0",
+    "page": 97,
+    "precision": "rule",
+    "section": "16.14.1",
+    "title": "Minimaal twee punten"
+   },
+   "DRG.ServiceFrame.StopArea": {
+    "doc": "drg-9.4.0",
+    "page": 92,
+    "precision": "element",
+    "section": "16.9.1",
+    "title": "StopArea"
+   },
+   "DRG.ServiceFrame.StopArea.A": {
+    "doc": "drg-9.4.0",
+    "page": 92,
+    "precision": "rule",
+    "section": "16.9.1",
+    "title": "UserStopAreaCode"
+   },
+   "DRG.ServiceFrame.StopPointInJourneyPattern.A": {
+    "doc": "drg-9.4.0",
+    "page": 98,
+    "precision": "rule",
+    "section": "16.14.3",
+    "title": "IsWaitPoint is true voor eerste halte"
+   },
+   "DRG.ServiceFrame.StopPointInJourneyPattern.B": {
+    "doc": "drg-9.4.0",
+    "page": 98,
+    "precision": "rule",
+    "section": "16.14.3",
+    "title": "Boarding en Alighting"
+   },
+   "DRG.ServiceFrame.StopPointInJourneyPattern.C": {
+    "doc": "drg-9.4.0",
+    "page": 98,
+    "precision": "rule",
+    "section": "16.14.3",
+    "title": "Altijd instappen vóór uitstappen"
+   },
+   "DRG.ServiceFrame.StopPointInJourneyPattern.D": {
+    "doc": "drg-9.4.0",
+    "page": 98,
+    "precision": "rule",
+    "section": "16.14.3",
+    "title": "Altijd uitstappen ná instappen"
+   },
+   "DRG.ServiceFrame.StopPointInJourneyPattern.E": {
+    "doc": "drg-9.4.0",
+    "page": 98,
+    "precision": "rule",
+    "section": "16.14.3",
+    "title": "OnwardTimingLink"
+   },
+   "DRG.ServiceFrame.StopPointInJourneyPattern.F": {
+    "doc": "drg-9.4.0",
+    "page": 98,
+    "precision": "rule",
+    "section": "16.14.3",
+    "title": "Consistentie"
+   },
+   "DRG.ServiceFrame.TimeDemandType": {
+    "doc": "drg-9.4.0",
+    "page": 101,
+    "precision": "element",
+    "section": "16.15.1",
+    "title": "TimeDemandType"
+   },
+   "DRG.ServiceFrame.TimingLink": {
+    "doc": "drg-9.4.0",
+    "page": 95,
+    "precision": "element",
+    "section": "16.13.1",
+    "title": "TimingLink"
+   },
+   "DRG.ServiceFrame.TimingLink.A": {
+    "doc": "drg-9.4.0",
+    "page": 95,
+    "precision": "rule",
+    "section": "16.13.1",
+    "title": "Gebruiken altijd ‘nameOfRefClass’ bij FromPointRef en ToPointRef"
+   },
+   "DRG.ServiceFrame.TimingPoint": {
+    "doc": "drg-9.4.0",
+    "page": 94,
+    "precision": "element",
+    "section": "16.12.1",
+    "title": "TimingPoint"
+   },
+   "DRG.ServiceFrame.TimingPoint.A": {
+    "doc": "drg-9.4.0",
+    "page": 94,
+    "precision": "rule",
+    "section": "16.12.1",
+    "title": "UserStopCode"
+   },
+   "DRG.ServiceFrame.TimingPointInJourneyPattern.A": {
+    "doc": "drg-9.4.0",
+    "page": 99,
+    "precision": "rule",
+    "section": "16.14.4",
+    "title": "IsWaitPoint is true voor eerste halte"
+   },
+   "DRG.ServiceFrame.TimingPointInJourneyPattern.B": {
+    "doc": "drg-9.4.0",
+    "page": 99,
+    "precision": "rule",
+    "section": "16.14.4",
+    "title": "OnwardTimingLink"
+   },
+   "DRG.ServiceFrame.TimingPointInJourneyPattern.C": {
+    "doc": "drg-9.4.0",
+    "page": 99,
+    "precision": "rule",
+    "section": "16.14.4",
+    "title": "Consistentie"
+   },
+   "DRG.ServiceFrame.TypeOfFrameRef": {
+    "doc": "drg-9.4.0",
+    "page": 77,
+    "precision": "rule",
+    "section": "16.1",
+    "title": "TypeOfFrameRef NL_TT_SERVICE"
+   },
+   "DRG.ServiceFrame.Via.A": {
+    "doc": "drg-9.4.0",
+    "page": 86,
+    "precision": "rule",
+    "section": "16.7.3",
+    "title": "Name zonder ‘via‘"
+   },
+   "DRG.ServiceFrame.passingThrough.A": {
+    "doc": "drg-9.4.0",
+    "page": 79,
+    "precision": "rule",
+    "section": "16.4.2",
+    "title": "Logische punten op het geografische pad"
+   },
+   "DRG.TimetableFrame.AvailabilityCondition": {
+    "doc": "drg-9.4.0",
+    "page": 106,
+    "precision": "element",
+    "section": "17.2.1",
+    "title": "AvailabilityCondition"
+   },
+   "DRG.TimetableFrame.AvailabilityCondition.A": {
+    "doc": "drg-9.4.0",
+    "page": 107,
+    "precision": "rule",
+    "section": "17.2.1",
+    "title": "AvailabilityConditions gelden voor minimaal één dag"
+   },
+   "DRG.TimetableFrame.AvailabilityCondition.B": {
+    "doc": "drg-9.4.0",
+    "page": 107,
+    "precision": "rule",
+    "section": "17.2.1",
+    "title": "ValidDayBits gedefinieerd voor geldigheidsperiode"
+   },
+   "DRG.TimetableFrame.DeadRun": {
+    "doc": "drg-9.4.0",
+    "page": 111,
+    "precision": "element",
+    "section": "17.3.2",
+    "title": "DeadRun"
+   },
+   "DRG.TimetableFrame.DeadRun.A": {
+    "doc": "drg-9.4.0",
+    "page": 111,
+    "precision": "rule",
+    "section": "17.3.2",
+    "title": "JourneyNumber"
+   },
+   "DRG.TimetableFrame.NoticeAssignment.A": {
+    "doc": "drg-9.4.0",
+    "page": 105,
+    "precision": "rule",
+    "section": "16.17.1",
+    "title": "Minimaal één exploitatierit"
+   },
+   "DRG.TimetableFrame.ServiceJourney": {
+    "doc": "drg-9.4.0",
+    "page": 109,
+    "precision": "rule",
+    "section": "17.3.1",
+    "title": "Cardinaliteiten"
+   },
+   "DRG.TimetableFrame.ServiceJourney.B": {
+    "doc": "drg-9.4.0",
+    "page": 109,
+    "precision": "rule",
+    "section": "17.3.1",
+    "title": "Geldigheden verplicht bij Print=true"
+   },
+   "DRG.TimetableFrame.ServiceJourney.C": {
+    "doc": "drg-9.4.0",
+    "page": 109,
+    "precision": "rule",
+    "section": "17.3.1",
+    "title": "Geldigheid in dayTypes consistent met validityConditions"
+   },
+   "DRG.TimetableFrame.ServiceJourney.D": {
+    "doc": "drg-9.4.0",
+    "page": 109,
+    "precision": "rule",
+    "section": "17.3.1",
+    "title": "JourneyNumber"
+   },
+   "DRG.TimetableFrame.ServiceJourney.E": {
+    "doc": "drg-9.4.0",
+    "page": 110,
+    "precision": "rule",
+    "section": "17.3.1",
+    "title": "Dubbele ritten"
+   },
+   "DRG.TimetableFrame.ServiceJourney.F": {
+    "doc": "drg-9.4.0",
+    "page": 110,
+    "precision": "rule",
+    "section": "17.3.1",
+    "title": "AvailabilityConditions overlappen niet"
+   },
+   "DRG.TimetableFrame.ServiceJourney.G": {
+    "doc": "drg-9.4.0",
+    "page": 110,
+    "precision": "rule",
+    "section": "17.3.1",
+    "title": "TimingLink consistentie"
+   },
+   "DRG.TimetableFrame.ServiceJourney.H": {
+    "doc": "drg-9.4.0",
+    "page": 110,
+    "precision": "rule",
+    "section": "17.3.1",
+    "title": "Geen nesting toegestaan bij derivedFromObjectRef en derived-"
+   },
+   "DRG.TimetableFrame.ServiceJourneyInterchange": {
+    "doc": "drg-9.4.0",
+    "page": 112,
+    "precision": "element",
+    "section": "17.4.1",
+    "title": "ServiceJourneyInterchange"
+   },
+   "DRG.TimetableFrame.TypeOfFrameRef": {
+    "doc": "drg-9.4.0",
+    "page": 105,
+    "precision": "rule",
+    "section": "17.1",
+    "title": "TypeOfFrameRef NL_TT_TIMETABLE"
+   },
+   "DRG.VehicleScheduleFrame.Block": {
+    "doc": "drg-9.4.0",
+    "page": 117,
+    "precision": "element",
+    "section": "19.2.1",
+    "title": "Block"
+   },
+   "DRG.VehicleScheduleFrame.Block.A": {
+    "doc": "drg-9.4.0",
+    "page": 119,
+    "precision": "rule",
+    "section": "19.2.1",
+    "title": "BlockCode"
+   },
+   "DRG.VehicleScheduleFrame.Block.B": {
+    "doc": "drg-9.4.0",
+    "page": 119,
+    "precision": "rule",
+    "section": "19.2.1",
+    "title": "Ritten zijn uniek in een Block"
+   },
+   "DRG.VehicleScheduleFrame.Block.C": {
+    "doc": "drg-9.4.0",
+    "page": 119,
+    "precision": "rule",
+    "section": "19.2.1",
+    "title": "Een rit komt in slechts één Block voor"
+   },
+   "DRG.VehicleScheduleFrame.Block.D": {
+    "doc": "drg-9.4.0",
+    "page": 119,
+    "precision": "rule",
+    "section": "19.2.1",
+    "title": "Er is een Vehicle toegekend aan elk Block"
+   },
+   "DRG.VehicleScheduleFrame.TypeOfFrameRef": {
+    "doc": "drg-9.4.0",
+    "page": 117,
+    "precision": "rule",
+    "section": "19.1",
+    "title": "TypeOfFrameRef NL_TT_VEHICLE"
+   },
+   "FLEX.Algemeen.Concessiegebonden-vervoer.A": {
+    "doc": "flex-9.4.0",
+    "page": 23,
+    "precision": "rule",
+    "section": "5.2",
+    "title": "Concessiegebonden-vervoer"
+   },
+   "FLEX.Algemeen.Elementidentificatie.A": {
+    "doc": "flex-9.4.0",
+    "page": 23,
+    "precision": "rule",
+    "section": "5.1",
+    "title": "Elementidentificatie"
+   },
+   "FLEX.Algemeen.Presentation": {
+    "doc": "flex-9.4.0",
+    "page": 24,
+    "precision": "rule",
+    "section": "5.8",
+    "title": "RGB-kleur"
+   },
+   "FLEX.Algemeen.Referenties": {
+    "doc": "profiel-9.4.0",
+    "page": 26,
+    "precision": "section",
+    "section": "5.3",
+    "title": "Verwijzingen"
+   },
+   "FLEX.Algemeen.Uniekheid": {
+    "doc": "profiel-9.4.0",
+    "page": 25,
+    "precision": "section",
+    "section": "5.1",
+    "title": "Identifiers"
+   },
+   "FLEX.CompositeFrame.FrameDefaults.A": {
+    "doc": "flex-9.4.0",
+    "page": 30,
+    "precision": "rule",
+    "section": "7.3",
+    "title": "DefaultCodespaceRef"
+   },
+   "FLEX.CompositeFrame.FrameDefaults.B": {
+    "doc": "flex-9.4.0",
+    "page": 30,
+    "precision": "rule",
+    "section": "7.3",
+    "title": "DefaultDataSourceRef"
+   },
+   "FLEX.CompositeFrame.FrameDefaults.C": {
+    "doc": "flex-9.4.0",
+    "page": 30,
+    "precision": "rule",
+    "section": "7.3",
+    "title": "DefaultResponsibilitySetRef"
+   },
+   "FLEX.CompositeFrame.FrameDefaults.D": {
+    "doc": "flex-9.4.0",
+    "page": 30,
+    "precision": "rule",
+    "section": "7.3",
+    "title": "Timezone"
+   },
+   "FLEX.CompositeFrame.FrameDefaults.E": {
+    "doc": "flex-9.4.0",
+    "page": 30,
+    "precision": "rule",
+    "section": "7.3",
+    "title": "DefaultLocationSystem"
+   },
+   "FLEX.CompositeFrame.FrameDefaults.F": {
+    "doc": "flex-9.4.0",
+    "page": 30,
+    "precision": "rule",
+    "section": "7.3",
+    "title": "DefaultSystemOfUnits"
+   },
+   "FLEX.CompositeFrame.FrameDefaults.G": {
+    "doc": "flex-9.4.0",
+    "page": 30,
+    "precision": "rule",
+    "section": "7.3",
+    "title": "DefaultCurrency"
+   },
+   "FLEX.CompositeFrame.Frameversie": {
+    "doc": "profiel-9.4.0",
+    "page": 26,
+    "precision": "section",
+    "section": "5.2",
+    "title": "Versie-attribuut"
+   },
+   "FLEX.CompositeFrame.TypeOfFrameRef": {
+    "doc": "flex-9.4.0",
+    "page": 29,
+    "precision": "rule",
+    "section": "7.2",
+    "title": "TypeOfFrameRef NL_TT_BASELINE"
+   },
+   "FLEX.CompositeFrame.ValidBetween.A": {
+    "doc": "flex-9.4.0",
+    "page": 29,
+    "precision": "rule",
+    "section": "7.1",
+    "title": "Leveringgeldigheid valt in de toekomst"
+   },
+   "FLEX.CompositeFrame.ValidBetween.B": {
+    "doc": "flex-9.4.0",
+    "page": 29,
+    "precision": "rule",
+    "section": "7.1",
+    "title": "Leveringgeldigheid minimaal één dag"
+   },
+   "FLEX.CompositeFrame.ValidBetween.C": {
+    "doc": "flex-9.4.0",
+    "page": 29,
+    "precision": "rule",
+    "section": "7.1",
+    "title": "Tijdgedeelte is gelijk aan ‘T00:00:00’"
+   },
+   "FLEX.CompositeFrame.frames": {
+    "doc": "flex-9.4.0",
+    "page": 30,
+    "precision": "rule",
+    "section": "7.4",
+    "title": "Correcte Frames"
+   },
+   "FLEX.GML.pos.A": {
+    "doc": "drg-9.4.0",
+    "page": 120,
+    "precision": "rule",
+    "section": "20.1",
+    "title": "Coördinaten"
+   },
+   "FLEX.GML.posList.A": {
+    "doc": "drg-9.4.0",
+    "page": 121,
+    "precision": "rule",
+    "section": "20.2",
+    "title": "Paden"
+   },
+   "FLEX.InfrastructureFrame.ActivationPoint": {
+    "doc": "flex-9.4.0",
+    "page": 55,
+    "precision": "element",
+    "section": "9.2.1",
+    "title": "ActivationPoint"
+   },
+   "FLEX.InfrastructureFrame.ActivationPoint.A": {
+    "doc": "flex-9.4.0",
+    "page": 56,
+    "precision": "rule",
+    "section": "9.2.1",
+    "title": "KarAddress"
+   },
+   "FLEX.InfrastructureFrame.TypeOfFrameRef": {
+    "doc": "flex-9.4.0",
+    "page": 55,
+    "precision": "rule",
+    "section": "9.1",
+    "title": "TypeOfFrameRef NL_TT_INFRA"
+   },
+   "FLEX.Levering.Profielversie": {
+    "doc": "profiel-9.4.0",
+    "page": 26,
+    "precision": "section",
+    "section": "5.2",
+    "title": "Versie-attribuut"
+   },
+   "FLEX.ResourceFrame.Authority": {
+    "doc": "flex-9.4.0",
+    "page": 37,
+    "precision": "element",
+    "section": "8.5.3",
+    "title": "Authority"
+   },
+   "FLEX.ResourceFrame.Branding": {
+    "doc": "flex-9.4.0",
+    "page": 35,
+    "precision": "element",
+    "section": "8.4.1",
+    "title": "Branding"
+   },
+   "FLEX.ResourceFrame.DataSource": {
+    "doc": "flex-9.4.0",
+    "page": 33,
+    "precision": "element",
+    "section": "8.2.1",
+    "title": "DataSource"
+   },
+   "FLEX.ResourceFrame.OperationalContext.A": {
+    "doc": "flex-9.4.0",
+    "page": 38,
+    "precision": "rule",
+    "section": "8.6.1",
+    "title": "VehicleMode"
+   },
+   "FLEX.ResourceFrame.OperationalContext.B": {
+    "doc": "flex-9.4.0",
+    "page": 38,
+    "precision": "rule",
+    "section": "8.6.1",
+    "title": "TransportSubmode"
+   },
+   "FLEX.ResourceFrame.Operator": {
+    "doc": "flex-9.4.0",
+    "page": 36,
+    "precision": "element",
+    "section": "8.5.1",
+    "title": "Operator"
+   },
+   "FLEX.ResourceFrame.PassengerCapacity.A": {
+    "doc": "flex-9.4.0",
+    "page": 40,
+    "precision": "rule",
+    "section": "8.7.3",
+    "title": "FareClass"
+   },
+   "FLEX.ResourceFrame.PassengerCapacity.B": {
+    "doc": "flex-9.4.0",
+    "page": 41,
+    "precision": "rule",
+    "section": "8.7.3",
+    "title": "TotalCapacity = SeatingCapacity + StandingCapacity"
+   },
+   "FLEX.ResourceFrame.ResponsibilitySet": {
+    "doc": "flex-9.4.0",
+    "page": 34,
+    "precision": "element",
+    "section": "8.3.1",
+    "title": "ResponsibilitySet"
+   },
+   "FLEX.ResourceFrame.ServiceFacilitySet.A": {
+    "doc": "flex-9.4.0",
+    "page": 42,
+    "precision": "rule",
+    "section": "8.7.5",
+    "title": "PassengerCommsFacilityList"
+   },
+   "FLEX.ResourceFrame.ServiceFacilitySet.B": {
+    "doc": "flex-9.4.0",
+    "page": 42,
+    "precision": "rule",
+    "section": "8.7.5",
+    "title": "SanitaryFacilityList"
+   },
+   "FLEX.ResourceFrame.ServiceFacilitySet.C": {
+    "doc": "flex-9.4.0",
+    "page": 42,
+    "precision": "rule",
+    "section": "8.7.5",
+    "title": "TicketingServiceFacilityList"
+   },
+   "FLEX.ResourceFrame.ServiceFacilitySet.D": {
+    "doc": "flex-9.4.0",
+    "page": 42,
+    "precision": "rule",
+    "section": "8.7.5",
+    "title": "VehicleAccessFacilityList"
+   },
+   "FLEX.ResourceFrame.TransportAdministrativeZone": {
+    "doc": "flex-9.4.0",
+    "page": 43,
+    "precision": "element",
+    "section": "8.8.1",
+    "title": "TransportAdministrativeZone"
+   },
+   "FLEX.ResourceFrame.TypeOfFrameRef": {
+    "doc": "flex-9.4.0",
+    "page": 33,
+    "precision": "rule",
+    "section": "8.1",
+    "title": "TypeOfFrameRef NL_TT_RESOURCE"
+   },
+   "FLEX.ResourceFrame.TypeOfProductCategory": {
+    "doc": "flex-9.4.0",
+    "page": 36,
+    "precision": "element",
+    "section": "8.4.2",
+    "title": "TypeOfProductCategory"
+   },
+   "FLEX.ResourceFrame.VehicleType": {
+    "doc": "flex-9.4.0",
+    "page": 38,
+    "precision": "element",
+    "section": "8.7.1",
+    "title": "VehicleType"
+   },
+   "FLEX.ResourceFrame.VehicleType.A": {
+    "doc": "flex-9.4.0",
+    "page": 40,
+    "precision": "rule",
+    "section": "8.7.1",
+    "title": "FuelType"
+   },
+   "FLEX.ServiceFrame.FlexibleStopAssignment": {
+    "doc": "flex-9.4.0",
+    "page": 64,
+    "precision": "element",
+    "section": "11.7",
+    "title": "FlexibleStopAssignment"
+   },
+   "FLEX.ServiceFrame.Line.A": {
+    "doc": "flex-9.4.0",
+    "page": 61,
+    "precision": "rule",
+    "section": "11.3.1",
+    "title": "VehicleMode"
+   },
+   "FLEX.ServiceFrame.Line.B": {
+    "doc": "flex-9.4.0",
+    "page": 61,
+    "precision": "rule",
+    "section": "11.3.1",
+    "title": "TransportSubmode"
+   },
+   "FLEX.ServiceFrame.Line.C": {
+    "doc": "flex-9.4.0",
+    "page": 61,
+    "precision": "rule",
+    "section": "11.3.1",
+    "title": "LinePlanningNumber"
+   },
+   "FLEX.ServiceFrame.Line.D": {
+    "doc": "flex-9.4.0",
+    "page": 61,
+    "precision": "rule",
+    "section": "11.3.1",
+    "title": "ExternalLineRef"
+   },
+   "FLEX.ServiceFrame.Line.E": {
+    "doc": "flex-9.4.0",
+    "page": 62,
+    "precision": "rule",
+    "section": "11.3.1",
+    "title": "GroupOfLines indeling"
+   },
+   "FLEX.ServiceFrame.PassengerStopAssignment": {
+    "doc": "flex-9.4.0",
+    "page": 64,
+    "precision": "element",
+    "section": "11.6",
+    "title": "PassengerStopAssignment"
+   },
+   "FLEX.ServiceFrame.PassengerStopAssignment.A": {
+    "doc": "flex-9.4.0",
+    "page": 64,
+    "precision": "rule",
+    "section": "11.6",
+    "title": "QuayRef is verplicht"
+   },
+   "FLEX.ServiceFrame.PassengerStopAssignment.B": {
+    "doc": "flex-9.4.0",
+    "page": 64,
+    "precision": "rule",
+    "section": "11.6",
+    "title": "PassengerStopAssignment volledig"
+   },
+   "FLEX.ServiceFrame.ScheduledStopPoint": {
+    "doc": "flex-9.4.0",
+    "page": 63,
+    "precision": "element",
+    "section": "11.4.1",
+    "title": "ScheduledStopPoint"
+   },
+   "FLEX.ServiceFrame.ScheduledStopPoint.A": {
+    "doc": "flex-9.4.0",
+    "page": 63,
+    "precision": "rule",
+    "section": "11.4.1",
+    "title": "UserStopCode"
+   },
+   "FLEX.ServiceFrame.ServiceJourneyPattern": {
+    "doc": "flex-9.4.0",
+    "page": 66,
+    "precision": "element",
+    "section": "11.9.1",
+    "title": "ServiceJourneyPattern"
+   },
+   "FLEX.ServiceFrame.ServiceJourneyPattern.A": {
+    "doc": "flex-9.4.0",
+    "page": 66,
+    "precision": "rule",
+    "section": "11.9.1",
+    "title": "Altijd exact twee punten"
+   },
+   "FLEX.ServiceFrame.StopPointInJourneyPattern.B": {
+    "doc": "flex-9.4.0",
+    "page": 67,
+    "precision": "rule",
+    "section": "11.9.1",
+    "title": "Alleen instappen bij eerste halte"
+   },
+   "FLEX.ServiceFrame.StopPointInJourneyPattern.C": {
+    "doc": "flex-9.4.0",
+    "page": 67,
+    "precision": "rule",
+    "section": "11.9.1",
+    "title": "Alleen uitstappen bij laatste halte"
+   },
+   "FLEX.ServiceFrame.TimingLink": {
+    "doc": "flex-9.4.0",
+    "page": 65,
+    "precision": "element",
+    "section": "11.8.1",
+    "title": "TimingLink"
+   },
+   "FLEX.ServiceFrame.TimingLink.A": {
+    "doc": "flex-9.4.0",
+    "page": 65,
+    "precision": "rule",
+    "section": "11.8.1",
+    "title": "Gebruiken altijd ‘nameOfRefClass’ bij FromPointRef en ToPointRef"
+   },
+   "FLEX.ServiceFrame.TypeOfFrameRef": {
+    "doc": "flex-9.4.0",
+    "page": 59,
+    "precision": "rule",
+    "section": "11.1",
+    "title": "TypeOfFrameRef NL_TT_SERVICE"
+   },
+   "FLEX.SiteFrame.TypeOfFrameRef": {
+    "doc": "flex-9.4.0",
+    "page": 57,
+    "precision": "rule",
+    "section": "10.1",
+    "title": "TypeOfFrameRef NL_TT_SITE"
+   },
+   "FLEX.TimetableFrame.AvailabilityCondition": {
+    "doc": "flex-9.4.0",
+    "page": 70,
+    "precision": "element",
+    "section": "12.2.1",
+    "title": "AvailabilityCondition"
+   },
+   "FLEX.TimetableFrame.AvailabilityCondition.A": {
+    "doc": "flex-9.4.0",
+    "page": 71,
+    "precision": "rule",
+    "section": "12.2.1",
+    "title": "AvailabilityConditions gelden voor minimaal één dag"
+   },
+   "FLEX.TimetableFrame.AvailabilityCondition.B": {
+    "doc": "flex-9.4.0",
+    "page": 71,
+    "precision": "rule",
+    "section": "12.2.1",
+    "title": "ValidDayBits gedefinieerd voor geldigheidsperiode"
+   },
+   "FLEX.TimetableFrame.NoticeAssignment.A": {
+    "doc": "flex-9.4.0",
+    "page": 69,
+    "precision": "rule",
+    "section": "11.11.1",
+    "title": "Minimaal één rit"
+   },
+   "FLEX.TimetableFrame.ServiceJourney": {
+    "doc": "flex-9.4.0",
+    "page": 72,
+    "precision": "rule",
+    "section": "12.3.1",
+    "title": "Cardinaliteiten"
+   },
+   "FLEX.TimetableFrame.ServiceJourney.B": {
+    "doc": "flex-9.4.0",
+    "page": 72,
+    "precision": "rule",
+    "section": "12.3.1",
+    "title": "AvailabilityConditions overlappen niet"
+   },
+   "FLEX.TimetableFrame.TypeOfFrameRef": {
+    "doc": "flex-9.4.0",
+    "page": 69,
+    "precision": "rule",
+    "section": "12.1",
+    "title": "TypeOfFrameRef NL_TT_TIMETABLE"
+   },
+   "REF.Algemeen.Elementidentificatie.A": {
+    "doc": "drg-9.4.0",
+    "page": 49,
+    "precision": "rule",
+    "section": "11.1",
+    "title": "Elementidentificatie"
+   },
+   "REF.Algemeen.Presentation": {
+    "doc": "drg-9.4.0",
+    "page": 50,
+    "precision": "rule",
+    "section": "11.8",
+    "title": "RGB-kleur"
+   },
+   "REF.Algemeen.Referenties": {
+    "doc": "profiel-9.4.0",
+    "page": 26,
+    "precision": "section",
+    "section": "5.3",
+    "title": "Verwijzingen"
+   },
+   "REF.Algemeen.Uniekheid": {
+    "doc": "profiel-9.4.0",
+    "page": 25,
+    "precision": "section",
+    "section": "5.1",
+    "title": "Identifiers"
+   },
+   "REF.GML.pos.A": {
+    "doc": "drg-9.4.0",
+    "page": 120,
+    "precision": "rule",
+    "section": "20.1",
+    "title": "Coördinaten"
+   },
+   "REF.GML.posList.A": {
+    "doc": "drg-9.4.0",
+    "page": 121,
+    "precision": "rule",
+    "section": "20.2",
+    "title": "Paden"
+   },
+   "VEH.Algemeen.Elementidentificatie.A": {
+    "doc": "drg-9.4.0",
+    "page": 49,
+    "precision": "rule",
+    "section": "11.1",
+    "title": "Elementidentificatie"
+   },
+   "VEH.Algemeen.Presentation": {
+    "doc": "veh-9.4.0",
+    "page": 32,
+    "precision": "rule",
+    "section": "5.4",
+    "title": "RGB-kleur"
+   },
+   "VEH.Algemeen.Referenties": {
+    "doc": "profiel-9.4.0",
+    "page": 26,
+    "precision": "section",
+    "section": "5.3",
+    "title": "Verwijzingen"
+   },
+   "VEH.Algemeen.Uniekheid": {
+    "doc": "profiel-9.4.0",
+    "page": 25,
+    "precision": "section",
+    "section": "5.1",
+    "title": "Identifiers"
+   },
+   "VEH.CompositeFrame.FrameDefaults.A": {
+    "doc": "veh-9.4.0",
+    "page": 37,
+    "precision": "rule",
+    "section": "7.3",
+    "title": "DefaultCodespaceRef"
+   },
+   "VEH.CompositeFrame.FrameDefaults.B": {
+    "doc": "veh-9.4.0",
+    "page": 37,
+    "precision": "rule",
+    "section": "7.3",
+    "title": "DefaultDataSourceRef"
+   },
+   "VEH.CompositeFrame.FrameDefaults.C": {
+    "doc": "veh-9.4.0",
+    "page": 37,
+    "precision": "rule",
+    "section": "7.3",
+    "title": "DefaultResponsibilitySetRef"
+   },
+   "VEH.CompositeFrame.FrameDefaults.D": {
+    "doc": "veh-9.4.0",
+    "page": 38,
+    "precision": "rule",
+    "section": "7.3",
+    "title": "Timezone"
+   },
+   "VEH.CompositeFrame.FrameDefaults.E": {
+    "doc": "veh-9.4.0",
+    "page": 38,
+    "precision": "rule",
+    "section": "7.3",
+    "title": "DefaultLocationSystem"
+   },
+   "VEH.CompositeFrame.FrameDefaults.F": {
+    "doc": "veh-9.4.0",
+    "page": 38,
+    "precision": "rule",
+    "section": "7.3",
+    "title": "DefaultSystemOfUnits"
+   },
+   "VEH.CompositeFrame.FrameDefaults.G": {
+    "doc": "veh-9.4.0",
+    "page": 38,
+    "precision": "rule",
+    "section": "7.3",
+    "title": "DefaultCurrency"
+   },
+   "VEH.CompositeFrame.TypeOfFrameRef": {
+    "doc": "drg-9.4.0",
+    "page": 57,
+    "precision": "rule",
+    "section": "13.2",
+    "title": "TypeOfFrameRef NL_TT_BASELINE"
+   },
+   "VEH.GML.pos.A": {
+    "doc": "drg-9.4.0",
+    "page": 120,
+    "precision": "rule",
+    "section": "20.1",
+    "title": "Coördinaten"
+   },
+   "VEH.GML.posList.A": {
+    "doc": "drg-9.4.0",
+    "page": 121,
+    "precision": "rule",
+    "section": "20.2",
+    "title": "Paden"
+   },
+   "VEH.Levering.Profielversie": {
+    "doc": "profiel-9.4.0",
+    "page": 26,
+    "precision": "section",
+    "section": "5.2",
+    "title": "Versie-attribuut"
+   },
+   "VEH.ResourceFrame.Authority": {
+    "doc": "profiel-9.4.0",
+    "page": 79,
+    "precision": "element",
+    "section": "18.4.1",
+    "title": "Authority"
+   },
+   "VEH.ResourceFrame.Branding": {
+    "doc": "veh-9.4.0",
+    "page": 22,
+    "precision": "element",
+    "section": "4.2.3",
+    "title": "Branding"
+   },
+   "VEH.ResourceFrame.DataSource": {
+    "doc": "veh-9.4.0",
+    "page": 22,
+    "precision": "element",
+    "section": "4.2.1",
+    "title": "DataSource"
+   },
+   "VEH.ResourceFrame.Operator": {
+    "doc": "veh-9.4.0",
+    "page": 23,
+    "precision": "element",
+    "section": "4.2.4",
+    "title": "Operator"
+   },
+   "VEH.ResourceFrame.PassengerCapacity.A": {
+    "doc": "veh-9.4.0",
+    "page": 46,
+    "precision": "rule",
+    "section": "8.6.3",
+    "title": "FareClass"
+   },
+   "VEH.ResourceFrame.PassengerCapacity.B": {
+    "doc": "veh-9.4.0",
+    "page": 46,
+    "precision": "rule",
+    "section": "8.6.3",
+    "title": "TotalCapacity = SeatingCapacity + StandingCapacity"
+   },
+   "VEH.ResourceFrame.ResponsibilitySet": {
+    "doc": "veh-9.4.0",
+    "page": 40,
+    "precision": "element",
+    "section": "8.3.1",
+    "title": "ResponsibilitySet"
+   },
+   "VEH.ResourceFrame.ServiceFacilitySet.A": {
+    "doc": "veh-9.4.0",
+    "page": 48,
+    "precision": "rule",
+    "section": "8.6.5",
+    "title": "PassengerCommsFacilityList"
+   },
+   "VEH.ResourceFrame.ServiceFacilitySet.B": {
+    "doc": "veh-9.4.0",
+    "page": 48,
+    "precision": "rule",
+    "section": "8.6.5",
+    "title": "SanitaryFacilityList"
+   },
+   "VEH.ResourceFrame.ServiceFacilitySet.C": {
+    "doc": "veh-9.4.0",
+    "page": 48,
+    "precision": "rule",
+    "section": "8.6.5",
+    "title": "TicketingServiceFacilityList"
+   },
+   "VEH.ResourceFrame.ServiceFacilitySet.D": {
+    "doc": "veh-9.4.0",
+    "page": 48,
+    "precision": "rule",
+    "section": "8.6.5",
+    "title": "VehicleAccessFacilityList"
+   },
+   "VEH.ResourceFrame.TransportAdministrativeZone": {
+    "doc": "veh-9.4.0",
+    "page": 25,
+    "precision": "element",
+    "section": "4.2.7",
+    "title": "TransportAdministrativeZone"
+   },
+   "VEH.ResourceFrame.TypeOfFrameRef": {
+    "doc": "veh-9.4.0",
+    "page": 39,
+    "precision": "rule",
+    "section": "8.1",
+    "title": "TypeOfFrameRef NL_VEH_RESOURCE"
+   },
+   "VEH.ResourceFrame.TypeOfProductCategory": {
+    "doc": "veh-9.4.0",
+    "page": 42,
+    "precision": "element",
+    "section": "8.4.2",
+    "title": "TypeOfProductCategory"
+   },
+   "VEH.ResourceFrame.ValidBetween.A": {
+    "doc": "veh-9.4.0",
+    "page": 49,
+    "precision": "rule",
+    "section": "8.8",
+    "title": "Leveringgeldigheid valt in de toekomst"
+   },
+   "VEH.ResourceFrame.ValidBetween.B": {
+    "doc": "veh-9.4.0",
+    "page": 49,
+    "precision": "rule",
+    "section": "8.8",
+    "title": "Leveringgeldigheid minimaal één dag"
+   },
+   "VEH.ResourceFrame.ValidBetween.C": {
+    "doc": "veh-9.4.0",
+    "page": 49,
+    "precision": "rule",
+    "section": "8.8",
+    "title": "Tijdgedeelte is gelijk aan ‘T00:00:00’"
+   },
+   "VEH.ResourceFrame.Vehicle": {
+    "doc": "veh-9.4.0",
+    "page": 19,
+    "precision": "element",
+    "section": "3.1.2",
+    "title": "Vehicle"
+   },
+   "VEH.ResourceFrame.VehicleType": {
+    "doc": "veh-9.4.0",
+    "page": 17,
+    "precision": "element",
+    "section": "3.1.1",
+    "title": "VehicleType"
+   },
+   "VEH.ResourceFrame.VehicleType.A": {
+    "doc": "veh-9.4.0",
+    "page": 45,
+    "precision": "rule",
+    "section": "8.6.1",
+    "title": "FuelType"
+   }
+  }
+ }
+}

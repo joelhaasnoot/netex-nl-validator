@@ -16,10 +16,12 @@ NeTEx-NL profile schemas — Platform BISON (DOVA)
     rights of your own.
 
 NeTEx-NL specifications — CC BY-ND 3.0 NL
-    specs/*.pdf, specs/*.zip
+    specs/*.pdf, specs/*.zip  (9.4.0.2/9.4.0.3 and 9.3.0, from bison.dova.nu)
     Copyright Platform BISON under Samenwerkingsverband DOVA, published under the Creative
     Commons Naamsvermelding - Geen Afgeleide Werken 3.0 Nederland licence. Included verbatim,
-    which that licence permits; they have not been modified.
+    which that licence permits; they have not been modified. netex_nl_validator/specindex.json
+    records where each rule is stated -- document, section number and page -- so the report can
+    link to it; it quotes no text from the documents.
 
 Data validated by this tool comes from NDOV Loket (data.ndovloket.nl) and belongs to the
 transport operators and authorities that publish it. None of it is included here.

@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
+from . import specindex
 from .loader import data_owner
 
 NDOV_BASE = "https://data.ndovloket.nl/netex/"
@@ -375,6 +376,7 @@ td.file { overflow-wrap: anywhere; }
        margin-top: .2rem; overflow-wrap: anywhere; }
 .msg i { font-style: normal; color: var(--ink-2); }
 .rule { overflow-wrap: anywhere; }
+.where { font-family: var(--mono); font-size: .68rem; color: var(--ink-3); white-space: nowrap; }
 .note { background: var(--accent-soft); border-radius: 10px; padding: .9rem 1.1rem; margin-top: 1rem;
         font-size: .82rem; }
 .filter { width: 100%; max-width: 30rem; margin-top: .6rem; padding: .5rem .7rem; font: inherit;
@@ -409,15 +411,49 @@ FILTER_SCRIPT = """
 
 
 def _head(title: str, stylesheet: str) -> str:
-    # The charset has to be declared in the first bytes: the pages are Dutch, full of é, ×, −
-    # and ·, and a server that sends text/html without a charset leaves the browser guessing
-    # Latin-1. It must come before <title>, which also carries accented text.
-    return ('<meta charset="utf-8">\n'
+    """A complete document head: these pages are served as files, not embedded in anything.
+
+    The charset has to be declared in the first bytes -- the pages are Dutch, full of é, ×, − and
+    ·, and a server that sends text/html without a charset leaves the browser guessing Latin-1 --
+    so it comes before <title>, which also carries accented text.
+    """
+    return ('<!doctype html>\n<html lang="nl">\n<head>\n'
+            '<meta charset="utf-8">\n'
             f"<title>{_e(title)}</title>\n"
-            '<meta name="claude:viewport-fit-sides" content="cover">\n'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?'
             'family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap">\n'
-            f'<link rel="stylesheet" href="{_e(stylesheet)}">\n')
+            f'<link rel="stylesheet" href="{_e(stylesheet)}">\n'
+            '</head>\n<body>\n')
+
+
+TAIL = "\n</body>\n</html>\n"
+
+
+def _rule_cell(rule: str, declared: str | None, extra: str = "") -> str:
+    """A finding's rule id, linked to the specification text that states it.
+
+    The link is resolved for the profile version the delivery declares, because the documents
+    differ: 9.4.0 prints the rule ids and so resolves to an exact section and page, while 9.3.0
+    states its rules as numbered prose and resolves to the document or its paragraph.
+    """
+    label = _e(_rule_label(rule))
+    link = specindex.lookup(rule, declared)
+    if link is None:
+        return label + extra
+    where = f' <span class="where">{_e(link.where)}</span>' if link.where else ""
+    also = ""
+    if link.precision == "document":
+        # 9.3.0 does not number its rules, so point at the version that does as well: the same
+        # rule, named and sectioned, which is usually the quickest way to read it.
+        newest = specindex.lookup(rule, max(specindex.versions(), default=None))
+        if newest is not None and newest.precision != "document":
+            section = f"§{newest.section}" if newest.section else f"p. {newest.page}"
+            also = (f' <a class="where" href="{_e(newest.url)}" rel="noreferrer" '
+                    f'title="{_e(newest.tooltip)}">ook {_e(newest.version)} '
+                    f'{_e(section)}</a>')
+    return (f'<a href="{_e(link.url)}" rel="noreferrer" '
+            f'title="{_e(link.tooltip)}">{label}</a>{where}{also}{extra}')
 
 
 def _bar(label: str, penalty: float, cap: float, grade: str) -> str:
@@ -485,9 +521,12 @@ def _conflict_rows(conflicts: list[dict], with_owners: bool = False) -> str:
 
 def render_index(corpus: Corpus, stylesheet: str = "style.css") -> str:
     generated = datetime.now(timezone.utc).strftime("%d-%m-%Y %H:%M UTC")
+    # This table spans deliveries on different profile versions, so it links to the newest
+    # documented one; a document's own page links to the version that document declares.
+    newest = max(specindex.versions(), default=None)
     rule_rows = "".join(
         f'<tr><td class="n"><span class="sev {_e(sev)}">{"E" if sev == "error" else "W"}</span></td>'
-        f'<td class="rule">{_e(_rule_label(rule))}</td>'
+        f'<td class="rule">{_rule_cell(rule, newest)}</td>'
         f'<td class="meta">{_e(_layer(rule))}</td>'
         f'<td class="n">{_num(files)}</td><td class="n">{_num(count)}</td></tr>'
         for rule, sev, files, count in corpus.rules)
@@ -537,7 +576,9 @@ def render_index(corpus: Corpus, stylesheet: str = "style.css") -> str:
 
   <h2>Alle bevindingsklassen <span class="meta">{_num(len(corpus.rules))}</span></h2>
   <p>Elke regel en schemamelding die ergens in het corpus afgaat, met het aantal documenten waarin
-  die voorkomt en het totale aantal keren.</p>
+  die voorkomt en het totale aantal keren. Elke regel linkt naar de paragraaf in de
+  BISON-specificatie die hem stelt — hier die van profielversie {newest or "?"}; op de pagina van
+  een document naar de versie die dat document declareert.</p>
   <div class="scroll"><table>
     <thead><tr><th class="n"></th><th>bevinding</th><th>laag</th><th class="n">documenten</th>
     <th class="n">aantal</th></tr></thead>
@@ -590,13 +631,14 @@ def render_index(corpus: Corpus, stylesheet: str = "style.css") -> str:
 
   <footer>netex-nl-validator · validatietijd {corpus.elapsed / 60:.0f} min</footer>
 </div>
-{FILTER_SCRIPT}"""
+{FILTER_SCRIPT}{TAIL}"""
 
 
 def render_document(doc: Document, stylesheet: str = "../style.css", index: str = "../index.html") -> str:
+    declared = doc.declared_versions[0] if doc.declared_versions else None
     rows = "".join(
         f'<tr><td class="n"><span class="sev {_e(r["severity"])}">{_num(r["count"])}×</span></td>'
-        f'<td class="rule">{_e(_rule_label(r["rule"]))}'
+        f'<td class="rule">{_rule_cell(r["rule"], declared)}'
         + (f' <span class="chip">{_e(r["title"])}</span>' if r.get("title") else "")
         + "".join(f'<span class="msg">{_e(s["message"])}'
                   + (f' <i>regel {_num(s["line"])}</i>' if s.get("line") else "")
@@ -604,9 +646,10 @@ def render_document(doc: Document, stylesheet: str = "../style.css", index: str 
                   for s in r.get("samples", []))
         + f'</td><td class="meta">{_e(_layer(r["rule"]))}</td></tr>'
         for r in doc.findings)
-    chips = "".join(f'<span class="chip">{_e(c)}</span>' for c in filter(None, [
+    # The schema labels already read "profiel 9.3.0", so keep one chip per distinct label.
+    chips = "".join(f'<span class="chip">{_e(c)}</span>' for c in dict.fromkeys(filter(None, [
         *doc.profiles, *(f"profiel {v}" for v in doc.declared_versions),
-        doc.location_system, *doc.schemas]))
+        doc.location_system, *doc.schemas])))
     source = f'<a href="{_e(doc.url)}" rel="noreferrer">{_e(doc.url)}</a>' if doc.url else _e(doc.name)
     fatal = f'<p class="msg">{_e(doc.fatal)}</p>' if doc.fatal else ""
     return _head(f"{doc.short_name} · NeTEx-NL", stylesheet) + f"""<div class="wrap">
@@ -625,13 +668,14 @@ def render_document(doc: Document, stylesheet: str = "../style.css", index: str 
   </div>
   <h2>Alle bevindingen</h2>
   <p>De aantallen zijn volledig; per bevindingsklasse zijn de eerste voorbeelden bewaard, met
-  regelnummer en element-id.</p>
+  regelnummer en element-id. Elke regel linkt naar de paragraaf in de BISON-specificatie van
+  profielversie {_e(specindex.version_for(declared) or "?")} die hem stelt.</p>
   <div class="scroll"><table>
     <thead><tr><th class="n">aantal</th><th>bevinding</th><th>laag</th></tr></thead>
     <tbody>{rows or '<tr><td colspan="3">Geen bevindingen.</td></tr>'}</tbody>
   </table></div>
   <footer>netex-nl-validator</footer>
-</div>"""
+</div>{TAIL}"""
 
 
 def write_site(corpus: Corpus, out_dir: Path) -> Path:
