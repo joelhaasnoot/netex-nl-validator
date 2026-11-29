@@ -35,8 +35,9 @@ sudo nginx -t && sudo systemctl reload nginx
 
 ## Resources
 
-Give it ~8 GB of memory: a 330 MB export needs about 2 GB per worker while it is in memory, and
-the validator sizes its worker pool from what is free. A full run takes roughly an hour; the
+Memory decides how fast it runs: a 300 MB export needs about 2.5 GB per worker, and the validator
+sizes its pool from the container's own limit (it reads the cgroup, not the host's free memory).
+The unit asks for 32 GB, which lets all 8 cores work; 8 GB still finishes, with three workers. A full run takes roughly an hour; the
 official NeTEx schema is ~200× slower per element than the profile schema, which is why
 `NETEX_MAX_MB` bounds that pass to documents up to 60 MB.
 

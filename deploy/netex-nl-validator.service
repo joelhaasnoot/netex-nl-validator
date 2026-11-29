@@ -15,7 +15,7 @@ Environment=REPORTS=/var/www/netex.waarisdetrein.nl
 # Pull first, but keep going on failure so a registry hiccup does not skip the night's run.
 ExecStartPre=-/usr/bin/docker pull --quiet ${IMAGE}
 ExecStart=/usr/bin/docker run --rm --name netex-nl-validator \
-    --memory=16g \
+    --memory=32g \
     --env TZ=Europe/Amsterdam \
     --env NETEX_MAX_MB=60 \
     --env KEEP_RUNS=14 \
