@@ -6,13 +6,20 @@ set -eu
 
 REPORTS="${REPORTS:-/var/www/netex.waarisdetrein.nl}"
 IMAGE="${IMAGE:-ghcr.io/joelhaasnoot/netex-nl-validator:latest}"
+# The image runs as this unprivileged uid, so the reports directory must belong to it. nginx only
+# reads, which 755 allows.
+CONTAINER_UID=10001
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 
 echo "==> checking prerequisites"
 command -v docker >/dev/null || { echo "docker not found"; exit 1; }
 docker info >/dev/null 2>&1 || { echo "cannot talk to the docker daemon as $(id -un)"; exit 1; }
-[ -w "$REPORTS" ] || { echo "no write access to $REPORTS -- create it first:"; \
-    echo "    sudo mkdir -p $REPORTS && sudo chown $(id -un): $REPORTS"; exit 1; }
+owner=$(stat -c %u "$REPORTS" 2>/dev/null || echo missing)
+if [ "$owner" != "$CONTAINER_UID" ]; then
+    echo "$REPORTS must be owned by uid $CONTAINER_UID (the user inside the image):"
+    echo "    sudo mkdir -p $REPORTS && sudo chown $CONTAINER_UID:$CONTAINER_UID $REPORTS"
+    exit 1
+fi
 
 echo "==> pulling $IMAGE"
 docker pull --quiet "$IMAGE"

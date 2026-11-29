@@ -11,7 +11,8 @@ idles between runs, the logs land in the journal, a reboot cannot lose the sched
 is simply not installed on that host, and a second container runtime there would earn nothing.
 
 ```bash
-sudo mkdir -p /var/www/netex.waarisdetrein.nl && sudo chown "$USER": /var/www/netex.waarisdetrein.nl
+# uid 10001 is the unprivileged user inside the image; nginx only needs to read (755).
+sudo mkdir -p /var/www/netex.waarisdetrein.nl && sudo chown 10001:10001 /var/www/netex.waarisdetrein.nl
 ./deploy/install-on-server.sh          # pulls the image, installs the user timer, enables linger
 
 systemctl --user start netex-nl-validator.service  # run once now
