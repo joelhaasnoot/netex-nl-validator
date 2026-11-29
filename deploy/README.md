@@ -7,8 +7,7 @@ for linux/amd64 and linux/arm64. The server only pulls and runs it.
 
 A systemd timer running the container's `once` mode beats a long-lived container here: nothing
 idles between runs, the logs land in the journal, a reboot cannot lose the schedule, and
-`Persistent=true` catches up on a missed night. Podman works the same way (the image is OCI); it
-is simply not installed on that host, and a second container runtime there would earn nothing.
+`Persistent=true` catches up on a missed night.
 
 ```bash
 # uid 10001 is the unprivileged user inside the image; nginx only needs to read (755).
@@ -21,7 +20,7 @@ systemctl --user list-timers netex-nl-validator\*  # when it next fires
 ```
 
 Reports appear in `/var/www/netex.waarisdetrein.nl/<date>/site/`, with `latest` pointing at the newest run. The
-mirror (~1 GB) and the CHB reference data live in podman volumes and are reused each night, so
+mirror (~1 GB) and the CHB reference data live in docker volumes and are reused each night, so
 only changed files are downloaded.
 
 `deploy/nginx-netex.waarisdetrein.nl.conf` serves `latest/site` as https://netex.waarisdetrein.nl
