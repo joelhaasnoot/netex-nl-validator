@@ -512,6 +512,8 @@ def test_pages_declare_their_encoding(tmp_path):
         assert b'<meta charset="utf-8">' in head
         assert head.index(b'<meta charset="utf-8">') < head.index(b"<title>")
         assert "één × −5 · ja".encode() in raw or f is index
+        # Every page says the tool is still being checked, so no page reads as a final verdict.
+        assert "Deze tool wordt nog gevalideerd".encode() in raw
 
 
 def test_test_material_and_stale_files_are_recognised(tmp_path):

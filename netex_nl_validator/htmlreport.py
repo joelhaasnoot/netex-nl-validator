@@ -375,6 +375,12 @@ td.file { overflow-wrap: anywhere; }
 .msg { font-family: var(--mono); font-size: .71rem; color: var(--ink-3); display: block;
        margin-top: .2rem; overflow-wrap: anywhere; }
 .msg i { font-style: normal; color: var(--ink-2); }
+.beta { display: flex; align-items: center; gap: .55rem; max-width: none; margin: 0 0 1.1rem;
+        padding: .5rem .8rem; border-radius: 8px; background: var(--warn-soft); font-size: .8rem;
+        color: var(--ink-2); }
+.beta b { font-family: var(--mono); font-size: .66rem; font-weight: 600; letter-spacing: .08em;
+          color: var(--warn); border: 1px solid currentColor; border-radius: 4px;
+          padding: .05rem .34rem; }
 .rule { overflow-wrap: anywhere; }
 .where { font-family: var(--mono); font-size: .68rem; color: var(--ink-3); white-space: nowrap; }
 .note { background: var(--accent-soft); border-radius: 10px; padding: .9rem 1.1rem; margin-top: 1rem;
@@ -387,6 +393,10 @@ td.file { overflow-wrap: anywhere; }
 footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line);
          font-size: .78rem; color: var(--ink-3); }
 """
+
+# The rules are still being checked against the specifications and against what operators
+# actually publish, so every page says so rather than reading as a verdict.
+BETA = ('<p class="beta"><b>BETA</b> <span>Deze tool wordt nog gevalideerd</span></p>')
 
 FILTER_SCRIPT = """
 <script>
@@ -550,6 +560,7 @@ def render_index(corpus: Corpus, stylesheet: str = "style.css") -> str:
                     f'hierboven en buiten de scores</p>' if a_docs else "")
 
     return _head("NeTEx-NL datakwaliteit", stylesheet) + f"""<div class="wrap">
+  {BETA}
   <p class="meta">NDOV Loket · gegenereerd {generated}</p>
   <h1>NeTEx-NL datakwaliteit</h1>
   <p>Alle NeTEx-leveringen op data.ndovloket.nl, gevalideerd tegen het officiële CEN NeTEx-schema,
@@ -653,6 +664,7 @@ def render_document(doc: Document, stylesheet: str = "../style.css", index: str 
     source = f'<a href="{_e(doc.url)}" rel="noreferrer">{_e(doc.url)}</a>' if doc.url else _e(doc.name)
     fatal = f'<p class="msg">{_e(doc.fatal)}</p>' if doc.fatal else ""
     return _head(f"{doc.short_name} · NeTEx-NL", stylesheet) + f"""<div class="wrap">
+  {BETA}
   <a class="back" href="{_e(index)}">← alle organisaties</a>
   <p class="meta">{_e(doc.owner)}</p>
   <h1>{_e(doc.short_name)}</h1>
