@@ -36,7 +36,12 @@ def _check_type_of_frame(ctx: FrameContext, el, expected: str, report) -> None:
 
 @rule("Levering.Profielversie", "Profielversie van de levering", {DRG, FLEX, VEH}, WARNING)
 def profile_version(ctx: FrameContext, report):
-    """Report the declared profile version once when it is not the one these rules describe."""
+    """Say once which profile version the delivery declares, when it is not the one validated against.
+
+    Not a defect: the rules are written against 9.4.0, and a delivery on an older profile version
+    is validated against its own where the two differ -- coordinates above all. BISON publishes no
+    date from which 9.4.0 is required, so this is information, and a warning stays out of the score.
+    """
     declared = ctx.declared_version
     if declared is None:
         report(ctx.cf, f"De levering declareert geen profielversie in TypeOfFrameRef "
@@ -45,8 +50,8 @@ def profile_version(ctx: FrameContext, report):
         report(ctx.cf, f"Profielversie '{declared}' is geen versienummer")
     elif declared != PROFILE_VERSION:
         crs = " of ".join(ctx.allowed_crs)
-        report(ctx.cf, f"Levering is gebaseerd op profielversie {declared}, deze regels beschrijven "
-                       f"{PROFILE_VERSION}. Versie-afhankelijke regels volgen {declared} "
+        report(ctx.cf, f"Levering is gebaseerd op profielversie {declared}; deze validatie is "
+                       f"tegen {PROFILE_VERSION}. Versie-afhankelijke regels volgen {declared} "
                        f"(coördinaten: {crs}).")
 
 
