@@ -27,7 +27,12 @@ _ID_BY_TYPE = {
     N + "TypeOfFrame": (re.compile(rf"^NL:BISON:TypeOfFrame:{_ID_PART}$"), "NL:BISON:TypeOfFrame:[UniqueValue]"),
 }
 _CENTRAL = re.compile(r"^NL:(DOVA|BISON):")
-_VERSION = re.compile(r"^\d+$")
+# A number, or 'any'. The DRG chapter says the version attribute "moet een getal zijn", but the
+# profile's own versioning section is more specific (§5.2 of TMI9 NeTEx-NL 9.4.0): an object may
+# carry version="any", which means the version of the frame that defines it, and the XSD gives the
+# attribute exactly that default. Only the frames themselves must be numbered -- "Elk VersionFrame
+# krijgt een versie waarde ongelijk aan 'any'" -- which CompositeFrame.Frameversie checks.
+_VERSION = re.compile(r"^(\d+|any)$")
 
 
 # A convention of long standing rather than a hard rule (and neither the 9.3 nor the 9.4 XSD
@@ -56,7 +61,7 @@ def element_identification(ctx: FrameContext, report):
             report(el, f"id '{ident}' heeft niet de vorm "
                            f"NL:[Codespace]:[ObjectType]:[UniqueValue] ({_ID_CHARS})")
         if version is not None and not _VERSION.match(version):
-            report(el, f"version '{version}' van '{ident}' is geen getal")
+            report(el, f"version '{version}' van '{ident}' is geen getal en niet 'any'")
 
 
 @rule("Algemeen.Uniekheid", "Unieke identificatie", ALL_PROFILES)

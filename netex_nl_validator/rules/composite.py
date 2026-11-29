@@ -11,6 +11,7 @@ from ..model import WARNING
 from . import TIMETABLE, rule
 
 PROFILE_VERSION = "9.4.0"   # the profile version this validator's rules are written against
+_NUMERIC = re.compile(r"^\d+$")
 TOF_PREFIX = "NL:BISON:TypeOfFrame:"
 
 
@@ -47,6 +48,26 @@ def profile_version(ctx: FrameContext, report):
         report(ctx.cf, f"Levering is gebaseerd op profielversie {declared}, deze regels beschrijven "
                        f"{PROFILE_VERSION}. Versie-afhankelijke regels volgen {declared} "
                        f"(coördinaten: {crs}).")
+
+
+@rule("CompositeFrame.Frameversie", "Frames hebben een genummerde versie")
+def frame_version(ctx: FrameContext, report):
+    """Frames are the one place a numeric version is required.
+
+    "Elk VersionFrame krijgt een versie waarde ongelijk aan 'any', de waarde is een getal (reeks
+    cijfers)" -- §5.1 of TMI9 NeTEx-NL. Ordinary objects inside a frame may use version='any',
+    which the receiving party reads as the version of the frame around them, so
+    Algemeen.Elementidentificatie allows it there.
+    """
+    for frame in [ctx.cf, *ctx.cf.iterfind(f"{N}frames/*")]:
+        if not isinstance(frame.tag, str) or not frame.tag.endswith("Frame"):
+            continue
+        version = frame.get("version")
+        if version is None:
+            report(frame, f"{frame.tag[len(N):]} {frame.get('id')} heeft geen version")
+        elif not _NUMERIC.match(version):
+            report(frame, f"{frame.tag[len(N):]} {frame.get('id')} heeft version '{version}', "
+                          f"maar een frame moet een genummerde versie hebben")
 
 
 @rule("CompositeFrame.TypeOfFrameRef", "TypeOfFrameRef NL_TT_BASELINE")
