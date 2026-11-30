@@ -120,6 +120,7 @@ class Owner:
     code: str
     documents: list[Document] = field(default_factory=list)
     conflicts: int = 0          # ids this owner publishes for more than one object
+    track_ids: bool = False     # whether this run checked ids across documents at all
 
     @property
     def central(self) -> bool:
@@ -174,6 +175,7 @@ class Owner:
 class Corpus:
     documents: list[Document]
     owners: list[Owner]
+    track_ids: bool                # whether this run checked ids across documents at all
     own_conflicts: list[dict]      # an id its own codespace uses for several objects
     ref_conflicts: list[dict]      # the same object delivered per partition, pointing at its own context
     copy_conflicts: list[dict]     # somebody's copy of another party's object differs from it
@@ -222,13 +224,16 @@ def build(payloads: list[dict], supersede: tuple[str, ...] = ()) -> Corpus:
 
     conflicts: list[dict] = []
     by_codespace: dict[str, int] = {}
+    track_ids = False
     elapsed = 0.0
     for payload in payloads:
-        block = payload.get("global_id_conflicts") or {}
-        found = block.get("conflicts") or block.get("worst") or []
+        block = payload.get("global_id_conflicts")
+        if block is not None:
+            track_ids = True
+        found = (block or {}).get("conflicts") or (block or {}).get("worst") or []
         if found:
             conflicts = found
-            by_codespace = block.get("by_codespace", {})
+            by_codespace = (block or {}).get("by_codespace", {})
         elapsed += payload.get("elapsed_seconds", 0.0)
 
     owners: dict[str, Owner] = {}
@@ -236,6 +241,7 @@ def build(payloads: list[dict], supersede: tuple[str, ...] = ()) -> Corpus:
         owners.setdefault(doc.owner, Owner(doc.owner)).documents.append(doc)
     for code, owner in owners.items():
         owner.conflicts = by_codespace.get(code, 0)
+        owner.track_ids = track_ids
 
     per_rule: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0])
     for doc in docs.values():
@@ -248,6 +254,7 @@ def build(payloads: list[dict], supersede: tuple[str, ...] = ()) -> Corpus:
 
     return Corpus(documents=sorted(docs.values(), key=lambda d: d.name),
                   owners=sorted(owners.values(), key=lambda o: (-o.score().value, o.code)),
+                  track_ids=track_ids,
                   own_conflicts=[c for c in conflicts if c.get("kind", "own") == "own"],
                   ref_conflicts=[c for c in conflicts if c.get("kind") == "refs"],
                   copy_conflicts=[c for c in conflicts if c.get("kind") == "copy"],
@@ -496,13 +503,15 @@ def _owner_card(owner: Owner) -> str:
         tags.append(f'<span class="chip">+{extra} in testmap</span>')
     bars = (_bar("foutdichtheid", s.density_penalty, DENSITY_CAP, s.grade)
             + _bar("soorten fouten", s.breadth_penalty, BREADTH_CAP, s.grade)
-            + _bar("id-botsingen", s.identity_penalty, IDENTITY_CAP, s.grade))
+            + (_bar("id-botsingen", s.identity_penalty, IDENTITY_CAP, s.grade)
+               if owner.track_ids else ""))
     return (f'<div class="owner"><div class="score {s.grade}">{s.value:.1f}<small>/ 10</small></div><div>'
             f'<div class="owner-head"><h3><a href="#{_e(slug(owner.code))}">{_e(owner.code)}</a></h3>'
             f'{"".join(tags)}<span class="sub">{docs} bestand{"en" if docs != 1 else ""} · '
             f'{_size(owner.size_bytes)} · {_num(owner.errors)} fouten ({s.density:.0f}/MB) · '
-            f'{s.classes} soorten · {_num(s.conflicts)} id-botsingen · '
-            f'{_num(owner.warnings)} waarschuwingen · {_cen(owner)}</span></div>'
+            f'{s.classes} soorten · '
+            + (f'{_num(s.conflicts)} id-botsingen · ' if owner.track_ids else "")
+            + f'{_num(owner.warnings)} waarschuwingen · {_cen(owner)}</span></div>'
             f'<div class="bars">{bars}</div></div></div>')
 
 
@@ -527,6 +536,43 @@ def _conflict_rows(conflicts: list[dict], with_owners: bool = False) -> str:
                     f'<td class="n">{c["objects"]}</td>{owners}'
                     f'<td class="rule meta">{_e(", ".join(c.get("deliveries", [])))}</td></tr>')
     return "".join(rows)
+
+
+def _id_sections(corpus: Corpus) -> str:
+    """The cross-document id sections, for a run that checked ids. See Corpus.track_ids."""
+    return f'''
+  <h2>Id's die meer dan één object benoemen <span class="meta">{_num(len(corpus.own_conflicts))}</span></h2>
+  <p>Een NeTEx-id hoort één object te identificeren. Deze id's worden door hun eigen codespace voor
+  inhoudelijk verschillende objecten gebruikt — vergeleken is de nieuwste levering van elke
+  partitie. Objecten die alleen in hun verwijzingen verschillen staan hieronder apart.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>id</th><th class="n">objecten</th><th>partities</th></tr></thead>
+    <tbody>{_conflict_rows(corpus.own_conflicts) or '<tr><td colspan="3">Geen.</td></tr>'}</tbody>
+  </table></div>
+
+  <h2>Hetzelfde object, partitie-eigen verwijzingen
+    <span class="meta">{_num(len(corpus.ref_conflicts))}</span></h2>
+  <p>Dezelfde lijn in twee partities geleverd: identieke inhoud — zelfde afstand, zelfde geometrie —
+  maar verwijzend naar de objecten van de eigen partitie, bijvoorbeeld een RouteLink die in de ene
+  levering naar OperationalContext <code>bus</code> en in de andere naar <code>bus-nightBus</code>
+  wijst. Hetzelfde object dus, geen id-hergebruik, en ze tellen niet mee in de score.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>id</th><th class="n">varianten</th><th>partities</th></tr></thead>
+    <tbody>{_conflict_rows(corpus.ref_conflicts) or '<tr><td colspan="3">Geen.</td></tr>'}</tbody>
+  </table></div>
+
+  <h2>Afwijkende kopieën van andermans objecten
+    <span class="meta">{_num(len(corpus.copy_conflicts))}</span></h2>
+  <p>Het profiel staat toe dat een levering centraal beheerde objecten meelevert (§12.1). Deze
+  objecten zijn door een andere partij gekopieerd en wijken inhoudelijk af van het origineel —
+  bijvoorbeeld een ingekorte DOVA-tariefzone in de levering van een vervoerder. Geen
+  id-hergebruik, en ze tellen niet mee in de score.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>id</th><th class="n">versies</th><th>partijen</th><th>partities</th></tr></thead>
+    <tbody>{_conflict_rows(corpus.copy_conflicts, with_owners=True)
+            or '<tr><td colspan="4">Geen.</td></tr>'}</tbody>
+  </table></div>
+'''
 
 
 def render_index(corpus: Corpus, stylesheet: str = "style.css") -> str:
@@ -559,6 +605,20 @@ def render_index(corpus: Corpus, stylesheet: str = "style.css") -> str:
                     f'van NDOV ({_size(a_size)}, {_num(a_errors)} fouten), buiten de cijfers '
                     f'hierboven en buiten de scores</p>' if a_docs else "")
 
+    if corpus.track_ids:
+        id_fact = (f'<div class="fact"><b>{_num(len(corpus.own_conflicts))}</b>'
+                   f"<span>id's voor meer dan één object</span></div>")
+        id_sections = _id_sections(corpus)
+        score_explained = (
+            "Begint op 10, met aftrek voor foutdichtheid (fouten per MB), het aantal "
+            "verschillende soorten fouten en id's die meer dan één object benoemen — alle drie "
+            "logaritmisch, met een maximum van −5, −3 en −2.")
+    else:
+        id_fact = id_sections = ""
+        score_explained = (
+            "Begint op 10, met aftrek voor foutdichtheid (fouten per MB) en het aantal "
+            "verschillende soorten fouten — beide logaritmisch, met een maximum van −5 en −3.")
+
     return _head("NeTEx-NL datakwaliteit", stylesheet) + f"""<div class="wrap">
   {BETA}
   <p class="meta">NDOV Loket · gegenereerd {generated}</p>
@@ -572,17 +632,15 @@ def render_index(corpus: Corpus, stylesheet: str = "style.css") -> str:
     <div class="fact"><b>{_size(size)}</b><span>XML gevalideerd</span></div>
     <div class="fact"><b>{_num(errors)}</b><span>fouten</span></div>
     <div class="fact"><b>{_num(warnings)}</b><span>waarschuwingen</span></div>
-    <div class="fact"><b>{_num(len(corpus.own_conflicts))}</b><span>id's voor meer dan één object</span></div>
+    {id_fact}
     <div class="fact"><b>{failing}</b><span>leveringen met fouten</span></div>
   </div>
   {archive_line}
 
   <h2>Score per organisatie</h2>
-  <p>Begint op 10, met aftrek voor foutdichtheid (fouten per MB), het aantal verschillende soorten
-  fouten en id's die meer dan één object benoemen — alle drie logaritmisch, met een maximum van
-  −5, −3 en −2. Waarschuwingen tellen niet mee: dat zijn conventies en versieverschillen. De score
-  gaat over de huidige leveringen; de historische snapshots in de testmap van NDOV staan er los
-  van.</p>
+  <p>{score_explained} Waarschuwingen tellen niet mee: dat zijn conventies en versieverschillen.
+  De score gaat over de huidige leveringen; de historische snapshots in de testmap van NDOV staan
+  er los van.</p>
   <div class="board">{"".join(_owner_card(o) for o in corpus.owners)}</div>
 
   <h2>Alle bevindingsklassen <span class="meta">{_num(len(corpus.rules))}</span></h2>
@@ -596,37 +654,7 @@ def render_index(corpus: Corpus, stylesheet: str = "style.css") -> str:
     <tbody>{rule_rows}</tbody>
   </table></div>
 
-  <h2>Id's die meer dan één object benoemen <span class="meta">{_num(len(corpus.own_conflicts))}</span></h2>
-  <p>Een NeTEx-id hoort één object te identificeren. Deze id's worden door hun eigen codespace voor
-  inhoudelijk verschillende objecten gebruikt — vergeleken is de nieuwste levering van elke
-  partitie. Objecten die alleen in hun verwijzingen verschillen staan hieronder apart.</p>
-  <div class="scroll"><table>
-    <thead><tr><th>id</th><th class="n">objecten</th><th>partities</th></tr></thead>
-    <tbody>{_conflict_rows(corpus.own_conflicts) or '<tr><td colspan="3">Geen.</td></tr>'}</tbody>
-  </table></div>
-
-  <h2>Hetzelfde object, partitie-eigen verwijzingen
-    <span class="meta">{_num(len(corpus.ref_conflicts))}</span></h2>
-  <p>Dezelfde lijn in twee partities geleverd: identieke inhoud — zelfde afstand, zelfde geometrie —
-  maar verwijzend naar de objecten van de eigen partitie, bijvoorbeeld een RouteLink die in de ene
-  levering naar OperationalContext <code>bus</code> en in de andere naar <code>bus-nightBus</code>
-  wijst. Hetzelfde object dus, geen id-hergebruik, en ze tellen niet mee in de score.</p>
-  <div class="scroll"><table>
-    <thead><tr><th>id</th><th class="n">varianten</th><th>partities</th></tr></thead>
-    <tbody>{_conflict_rows(corpus.ref_conflicts) or '<tr><td colspan="3">Geen.</td></tr>'}</tbody>
-  </table></div>
-
-  <h2>Afwijkende kopieën van andermans objecten
-    <span class="meta">{_num(len(corpus.copy_conflicts))}</span></h2>
-  <p>Het profiel staat toe dat een levering centraal beheerde objecten meelevert (§12.1). Deze
-  objecten zijn door een andere partij gekopieerd en wijken inhoudelijk af van het origineel —
-  bijvoorbeeld een ingekorte DOVA-tariefzone in de levering van een vervoerder. Geen
-  id-hergebruik, en ze tellen niet mee in de score.</p>
-  <div class="scroll"><table>
-    <thead><tr><th>id</th><th class="n">versies</th><th>partijen</th><th>partities</th></tr></thead>
-    <tbody>{_conflict_rows(corpus.copy_conflicts, with_owners=True)
-            or '<tr><td colspan="4">Geen.</td></tr>'}</tbody>
-  </table></div>
+  {id_sections}
 
   <h2>Documenten per organisatie</h2>
   <p>Elk bestand heeft een eigen pagina met al zijn bevindingen en een link naar het origineel op

@@ -41,7 +41,7 @@ Useful options:
 | option | |
 |---|---|
 | `--fetch [--include REGEX]` | download/refresh the NDOV directory tree first (`If-Modified-Since`, parallel) |
-| `--global-ids` / `--no-global-ids` | check that an id names the same object in every document (default: on for more than one document) |
+| `--global-ids` | check that an id names the same object in every document (off by default, see below) |
 | `--latest` | validate only the newest file per operator/partition (158 NDOV files → 52) |
 | `-j N` | worker processes. The default is one per CPU, capped at 8 and at 2.5 GB of *available* memory per worker |
 | `--rule PREFIX` / `--skip PREFIX` | run only, or skip, rules by id prefix, e.g. `--rule DRG.TimetableFrame` or `--skip DRG.GML --skip XSD` |
@@ -91,11 +91,17 @@ separate. The directory is part of the key, so `arr/` and `test/arr/` each keep 
 file. Within a group the newest file wins, by modification time (the mirror preserves the server's
 `Last-Modified`), falling back to the filename.
 
-## Global id uniqueness
+## Global id uniqueness (off by default)
 
 A NeTEx id is meant to identify one object, not one object per partition. `Algemeen.Uniekheid.Globaal`
 checks this across documents: each id gets a fingerprint of its object's type and immediate content,
 and an id whose fingerprint differs between two deliveries names two different objects.
+
+**It is not part of the nightly report.** The fingerprint reads two levels of an object, so whether
+two deliveries carry the same object or two different ones is a judgement the check makes
+approximately -- it separates objects that differ only in which partition's objects they point at,
+but a difference it cannot see still reads as a clash. Until that is solid enough to score people
+on, run it yourself with `--global-ids`.
 
 Comparison is between deliveries (operator/partition, per `--latest`'s grouping), using the newest
 file of each, so an operator editing a notice's text in a later publication of the same partition is

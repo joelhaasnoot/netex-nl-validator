@@ -171,9 +171,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--base-url", default=fetch.DEFAULT_BASE_URL, help="directory listing to mirror (with --fetch)")
     ap.add_argument("--cache-dir", type=Path, default=Path("data"), help="where --fetch stores files (default: data)")
     ap.add_argument("--include", metavar="REGEX", help="only fetch/validate paths matching this regex")
-    ap.add_argument("--global-ids", action=argparse.BooleanOptionalAction, default=None,
-                    help="check that an id names the same object in every document (default: on when "
-                         "more than one document is validated)")
+    ap.add_argument("--global-ids", action=argparse.BooleanOptionalAction, default=False,
+                    help="check that an id names the same object in every document. Off by default: "
+                         "it compares objects by fingerprint and tells a genuine clash from the same "
+                         "object delivered twice only approximately")
     ap.add_argument("--max-size", type=float, metavar="MB",
                     help="skip documents larger than this (uncompressed MB). Validating a 200 MB "
                          "delivery against the full CEN NeTEx schema takes tens of minutes, so bound "
@@ -303,7 +304,7 @@ def main(argv: list[str] | None = None) -> int:
     reports: list[FileReport] = []
     tty = sys.stderr.isatty()
     # Cross-file id uniqueness: on by default for a corpus, pointless for a single document.
-    check_global = args.global_ids if args.global_ids is not None else len(files) > 1
+    check_global = bool(args.global_ids) and len(files) > 1
     opts.collect_ids = check_global
     index = globalids.GlobalIdIndex() if check_global else None
 
@@ -357,10 +358,12 @@ def main(argv: list[str] | None = None) -> int:
     conflicts = index.conflicts() if index is not None else []
     conflict_total = index.total_conflicts() if index is not None else 0
     payload = {"elapsed_seconds": round(elapsed, 2),
-               "global_id_conflicts": {"total": conflict_total,
-                                       "by_codespace": index.conflicts_by_codespace() if index else {},
-                                       "conflicts": [x.to_dict() for x in conflicts]},
                "documents": [r.to_dict() for r in reports]}
+    # Only present when the run checked ids, so a report can tell "none found" from "not checked".
+    if index is not None:
+        payload["global_id_conflicts"] = {
+            "total": conflict_total, "by_codespace": index.conflicts_by_codespace(),
+            "conflicts": [x.to_dict() for x in conflicts]}
 
     if args.json:
         with open(args.json, "w", encoding="utf-8") as fh:

@@ -572,3 +572,25 @@ def test_rules_link_to_the_specification_of_the_declared_version():
 
     # A schema message is not a profile rule and gets no link.
     assert lookup("NeTEx 2.0: Element 'x': not expected", "9.4.0") is None
+
+
+def test_report_separates_unchecked_ids_from_no_conflicts(tmp_path):
+    """A run without the id check must not look like a run that found no clashes."""
+    from netex_nl_validator import htmlreport
+
+    doc = {"file": "data/tst/NeTEx_TST_A_20260101.xml", "profiles": ["DRG"],
+           "declared_versions": ["9.4.0"], "location_system": "EPSG:4326", "schemas": [],
+           "size_bytes": 1024, "seconds": 0.1, "fatal": None, "results": []}
+    without = {"elapsed_seconds": 1.0, "documents": [doc]}
+    with_ids = {**without, "global_id_conflicts": {"total": 0, "by_codespace": {}, "conflicts": []}}
+
+    assert htmlreport.build([without]).track_ids is False
+    assert htmlreport.build([with_ids]).track_ids is True
+
+    page = htmlreport.render_index(htmlreport.build([without]))
+    assert "id-botsingen" not in page and "id's voor meer dan één object" not in page
+    # The score is explained by what it actually counts.
+    assert "beide logaritmisch" in page and "alle drie logaritmisch" not in page
+
+    page = htmlreport.render_index(htmlreport.build([with_ids]))
+    assert "id-botsingen" in page and "alle drie logaritmisch" in page
