@@ -185,7 +185,7 @@ class Corpus:
     own_conflicts: list[dict]      # an id its own codespace uses for several objects
     ref_conflicts: list[dict]      # the same object delivered per partition, pointing at its own context
     copy_conflicts: list[dict]     # somebody's copy of another party's object differs from it
-    rules: list[tuple[str, str, int, int]]   # rule, severity, documents, count
+    rules: list[tuple[str, str, str, int, int]]   # rule, severity, source, documents, count
     elapsed: float
 
     @property
@@ -265,14 +265,15 @@ def build(payloads: list[dict], supersede: tuple[str, ...] = ()) -> Corpus:
         owner.conflicts = by_codespace.get(code, 0)
         owner.track_ids = track_ids
 
-    per_rule: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0])
+    per_rule: dict[tuple[str, str, str], list[int]] = defaultdict(lambda: [0, 0])
     for doc in docs.values():
         for r in doc.results:
-            agg = per_rule[(r["rule"], r["severity"])]
+            agg = per_rule[(r["rule"], r["severity"], r.get("source", "profiel"))]
             agg[0] += 1
             agg[1] += r["count"]
-    rules = sorted(((rule, sev, files, count) for (rule, sev), (files, count) in per_rule.items()),
-                   key=lambda row: (-row[3], row[0]))
+    rules = sorted(((rule, sev, source, files, count)
+                    for (rule, sev, source), (files, count) in per_rule.items()),
+                   key=lambda row: (-row[4], row[0]))
 
     return Corpus(documents=sorted(docs.values(), key=lambda d: d.name),
                   owners=sorted(owners.values(), key=lambda o: (-o.score().value, o.code)),
@@ -299,11 +300,15 @@ def _e(text: object) -> str:
     return html.escape(str(text), quote=True)
 
 
-def _layer(rule: str) -> str:
-    """Which layer produced a finding: one of the schemas, or the profile's profile rules."""
+def _layer(rule: str, source: str = "profiel") -> str:
+    """Which layer produced a finding: the schema, the profile's rules, or this validator's own.
+
+    An OpenOV rule is one the BISON specifications do not state -- resolvable references, unique
+    ids, empty elements -- so a reader can tell the profile's judgement from ours.
+    """
     if rule.startswith(("NeTEx ", "profiel ")):
         return rule.split(":", 1)[0]
-    return "profielregel"
+    return "OpenOV-regel" if source == "openov" else "profielregel"
 
 
 def _rule_label(rule: str) -> str:
@@ -682,9 +687,9 @@ def render_index(corpus: Corpus, stylesheet: str = "style.css") -> str:
         f'<tr><td class="n"><span class="sev {_e(sev)}" title="{_e(SEVERITY[sev])}">'
         f'<b>{"E" if sev == "error" else "W"}</b></span></td>'
         f'<td class="rule">{_rule_cell(rule, newest)}</td>'
-        f'<td class="meta">{_e(_layer(rule))}</td>'
+        f'<td class="meta">{_e(_layer(rule, source))}</td>'
         f'<td class="n">{_num(files)}</td><td class="n">{_num(count)}</td></tr>'
-        for rule, sev, files, count in corpus.rules)
+        for rule, sev, source, files, count in corpus.rules)
     window = corpus.window
     owner_tables = "".join(
         f'<section data-group id="{_e(slug(o.code))}"><h2>{_e(o.code)} '
@@ -749,7 +754,10 @@ def render_index(corpus: Corpus, stylesheet: str = "style.css") -> str:
   <p>Elke regel en schemamelding die ergens in het corpus afgaat, met het aantal documenten waarin
   die voorkomt en het totale aantal keren. Elke regel linkt naar de paragraaf in de
   BISON-specificatie die hem stelt — hier die van profielversie {newest or "?"}; op de pagina van
-  een document naar de versie die dat document declareert.</p>
+  een document naar de versie die dat document declareert. De kolom <em>laag</em> zegt wie de regel
+  stelt: <b>profielregel</b> het NL-profiel zelf, <b>OpenOV-regel</b> een controle die deze tool
+  toevoegt waar de specificatie zwijgt — resolvebare verwijzingen, unieke id's, lege elementen —
+  en <b>NeTEx 2.0</b> het officiële schema.</p>
   <div class="scroll"><table>
     <thead><tr><th class="n"></th><th>bevinding</th><th>laag</th><th class="n">documenten</th>
     <th class="n">aantal</th></tr></thead>
@@ -805,7 +813,7 @@ def render_document(doc: Document, stylesheet: str = "../style.css", index: str 
                   + (f' <i>regel {_num(s["line"])}</i>' if s.get("line") else "")
                   + (f' <i>{_e(s["id"])}</i>' if s.get("id") else "") + "</span>"
                   for s in r.get("samples", []))
-        + f'</td><td class="meta">{_e(_layer(r["rule"]))}</td></tr>'
+        + f'</td><td class="meta">{_e(_layer(r["rule"], r.get("source", "profiel")))}</td></tr>'
         for r in doc.findings)
     # The schema labels already read "profiel 9.3.0", so keep one chip per distinct label.
     chips = "".join(f'<span class="chip">{_e(c)}</span>' for c in dict.fromkeys(filter(None, [

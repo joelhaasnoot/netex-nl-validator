@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from ..context import DRG, FLEX, N, VEH, FrameContext, private_codes, text
 from ..model import WARNING
-from . import TIMETABLE, rule
+from . import OPENOV, TIMETABLE, rule
 
 ANY_RESOURCE = {DRG, FLEX, VEH}
 
@@ -136,7 +136,7 @@ for _letter, (_tag, _allowed) in FACILITY_SUBSETS.items():
 
 
 @rule("ResourceFrame.ServiceFacilitySet.Voorbeeldwaarde", "Waarde uit het voorbeeld in de specificatie",
-      ANY_RESOURCE, WARNING)
+      ANY_RESOURCE, WARNING, source=OPENOV)
 def facility_sample_values(ctx: FrameContext, report):
     """A value rules A-D exclude but the specification's own sample uses."""
     for sfs in ctx.all("ServiceFacilitySet"):

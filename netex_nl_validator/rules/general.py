@@ -12,7 +12,7 @@ from ..reference import codespace
 
 G_POS = "{%s}pos" % GML
 G_POSLIST = "{%s}posList" % GML
-from . import ALL_PROFILES, TIMETABLE, rule
+from . import ALL_PROFILES, OPENOV, TIMETABLE, rule
 
 # The schematron spells the [UniqueValue] part out as this character class, so an id that packs
 # several codes into it needs a separator from this set: 'HA2135|HA3185|bus' does not qualify.
@@ -66,7 +66,7 @@ def element_identification(ctx: FrameContext, report):
             report(el, f"version '{version}' van '{ident}' is geen getal en niet 'any'")
 
 
-@rule("Algemeen.LegeElementen", "Leeg element", ALL_PROFILES, WARNING)
+@rule("Algemeen.LegeElementen", "Leeg element", ALL_PROFILES, WARNING, source=OPENOV)
 def empty_elements(ctx: FrameContext, report):
     """An element carrying nothing: no text, no children, no attribute that holds a value.
 
@@ -89,7 +89,7 @@ def empty_elements(ctx: FrameContext, report):
                    f"geen attribuut met inhoud")
 
 
-@rule("Algemeen.Uniekheid", "Unieke identificatie", ALL_PROFILES)
+@rule("Algemeen.Uniekheid", "Unieke identificatie", ALL_PROFILES, source=OPENOV)
 def unique_ids(ctx: FrameContext, report):
     # Equivalent of the xsd:unique/xsd:key constraints: an (id, version) pair is defined once.
     seen: dict[tuple[str, str | None], int] = {}
@@ -101,7 +101,7 @@ def unique_ids(ctx: FrameContext, report):
             seen[key] = el.sourceline
 
 
-@rule("Algemeen.Referenties", "Verwijzingen zijn resolvebaar", ALL_PROFILES)
+@rule("Algemeen.Referenties", "Verwijzingen zijn resolvebaar", ALL_PROFILES, source=OPENOV)
 def references_resolve(ctx: FrameContext, report):
     """Every ref must point to an object in this delivery or in the central (BISON/DOVA/CHB) lists.
 

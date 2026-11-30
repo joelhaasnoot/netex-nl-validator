@@ -8,7 +8,7 @@ from datetime import date
 from ..context import (DRG, FLEX, N, VEH, FrameContext, frame_kind, normalise_crs, parse_date, text,
                        type_of_frame)
 from ..model import WARNING
-from . import TIMETABLE, rule
+from . import OPENOV, TIMETABLE, rule
 
 PROFILE_VERSION = "9.4.0"   # the profile version this validator's rules are written against
 _NUMERIC = re.compile(r"^\d+$")
@@ -34,7 +34,8 @@ def _check_type_of_frame(ctx: FrameContext, el, expected: str, report) -> None:
                     f"'{ctx.declared_version}' declareert")
 
 
-@rule("Levering.Profielversie", "Profielversie van de levering", {DRG, FLEX, VEH}, WARNING)
+@rule("Levering.Profielversie", "Profielversie van de levering", {DRG, FLEX, VEH}, WARNING,
+      source=OPENOV)
 def profile_version(ctx: FrameContext, report):
     """Say once which profile version the delivery declares, when it is not the one validated against.
 

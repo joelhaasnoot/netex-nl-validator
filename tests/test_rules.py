@@ -714,3 +714,23 @@ def test_empty_elements_are_reported():
     bare = VALID_DRG.replace('<QuayRef version="any" ref="NL:CHB:Quay:1001"/>', "<QuayRef/>", 1)
     assert bare != VALID_DRG
     assert rule in rules_hit(run(bare))
+
+
+def test_openov_rules_are_labelled_as_such():
+    """A finding says who stands behind the rule: the profile, or this validator."""
+    from netex_nl_validator import htmlreport
+    from netex_nl_validator.rules import OPENOV, RULES
+
+    ours = {r.suffix for r in RULES if r.source == OPENOV}
+    assert "Algemeen.LegeElementen" in ours and "Algemeen.Referenties" in ours
+    # A numbered rule from the specification is not ours.
+    assert "Algemeen.Elementidentificatie.A" not in ours
+
+    report = run(VALID_DRG.replace("<Name>A - B</Name>", "<Name>A - B</Name><Presentation/>", 1))
+    result = report.results["DRG.Algemeen.LegeElementen"]
+    assert result.source == "openov"
+    assert result.to_dict()["source"] == "openov"
+
+    assert htmlreport._layer("DRG.Algemeen.LegeElementen", "openov") == "OpenOV-regel"
+    assert htmlreport._layer("DRG.ServiceFrame.Line.C", "profiel") == "profielregel"
+    assert htmlreport._layer("NeTEx 2.0: Element 'x'") == "NeTEx 2.0"

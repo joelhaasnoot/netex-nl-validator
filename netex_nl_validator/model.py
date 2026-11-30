@@ -26,12 +26,14 @@ class RuleResult:
     title: str
     count: int = 0
     samples: list[Sample] = field(default_factory=list)
+    source: str = "profiel"     # "profiel" (stated by BISON) or "openov" (this validator's own)
 
     def to_dict(self) -> dict:
         return {
             "rule": self.rule_id,
             "severity": self.severity,
             "title": self.title,
+            "source": self.source,
             "count": self.count,
             "samples": [s.to_dict() for s in self.samples],
         }
@@ -103,10 +105,11 @@ class Collector:
         return res is None or len(res.samples) < self.max_samples
 
     def add(self, rule_id: str, severity: str, title: str, message: str,
-            line: int | None = None, element_id: str | None = None) -> None:
+            line: int | None = None, element_id: str | None = None,
+            source: str = "profiel") -> None:
         res = self.report.results.get(rule_id)
         if res is None:
-            res = self.report.results[rule_id] = RuleResult(rule_id, severity, title)
+            res = self.report.results[rule_id] = RuleResult(rule_id, severity, title, source=source)
         res.count += 1
         if len(res.samples) < self.max_samples:
             res.samples.append(Sample(line, element_id, message))
