@@ -48,6 +48,7 @@ Useful options:
 | `--rule PREFIX` / `--skip PREFIX` | run only, or skip, rules by id prefix, e.g. `--rule DRG.TimetableFrame` or `--skip DRG.GML --skip XSD` |
 | `--xsd netex\|none` | validate against the official CEN NeTEx schema (default), or skip the schema |
 | `--netex-version 2.0`, `--netex-xsd PATH` | bundled official schema, or an external one |
+| `--xsd-max-mb MB` | validate documents larger than this against the rules only, skipping the schema |
 | `--max-size MB` | skip documents larger than this (uncompressed) |
 | `--xsd-kind plain\|constraints` | `constraints` (default) adds the schema's key/keyref checks, resolved against the central lists; `plain` checks structure only |
 | `--reference PATH` / `--no-reference` | central lists used to resolve references (default: `enum/` and `epiap/` next to the data) |

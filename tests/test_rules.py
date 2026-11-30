@@ -464,10 +464,10 @@ def test_worker_count_respects_a_container_memory_limit(tmp_path, monkeypatch):
 
     monkeypatch.setattr("builtins.open", fake_open)
     monkeypatch.setattr(cli.os, "cpu_count", lambda: 8)
-    # 14 GB free inside the container, not the host's 62 GB: 5 workers, not 8.
+    # 14 GB free inside the container, not the host's 62 GB, at 4.5 GB per worker: 3, not 8.
     assert cli.cgroup_memory_gb() == pytest.approx(14.0, abs=0.1)
     assert cli.available_memory_gb() == pytest.approx(14.0, abs=0.1)
-    assert cli.default_jobs() == 5
+    assert cli.default_jobs() == int(14.0 // cli.GB_PER_WORKER) == 3
 
     (cgroup / "memory.max").write_text("max")                # unlimited: fall back to the host
     assert cli.cgroup_memory_gb() is None
@@ -734,3 +734,27 @@ def test_openov_rules_are_labelled_as_such():
     assert htmlreport._layer("DRG.Algemeen.LegeElementen", "openov") == "OpenOV-regel"
     assert htmlreport._layer("DRG.ServiceFrame.Line.C", "profiel") == "profielregel"
     assert htmlreport._layer("NeTEx 2.0: Element 'x'") == "NeTEx 2.0"
+
+
+def test_oversized_documents_still_get_every_rule(tmp_path):
+    """--xsd-max-mb bounds the schema, never the document.
+
+    Schema validation is what gets slow on a broken delivery, because libxml2 backtracks through
+    its content models on every error. The rules are linear, so a document over the bound is still
+    checked by all of them; it simply carries no schema verdict, which the report shows as
+    "niet tegen CEN gecontroleerd (te groot)".
+    """
+    from netex_nl_validator.validate import Options, validate_path
+
+    f = tmp_path / "NeTEx_TST_A_20260101.xml"
+    f.write_text(VALID_DRG.replace("<Name>A - B</Name>", "<Name>A - B</Name><Presentation/>", 1))
+
+    # The fixture is a few KB, so anything smaller than that is "oversized" for this test.
+    (bounded,) = validate_path(str(f), Options(xsd="netex", xsd_max_mb=0.000001))
+    assert bounded.schemas == []                                  # no schema verdict
+    assert "DRG.Algemeen.LegeElementen" in bounded.results        # every rule still ran
+    assert not any(k.startswith("NeTEx ") for k in bounded.results)
+
+    (unbounded,) = validate_path(str(f), Options(xsd="netex"))
+    assert unbounded.schemas == ["NeTEx 2.0"]
+    assert "DRG.Algemeen.LegeElementen" in unbounded.results

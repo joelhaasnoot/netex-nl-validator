@@ -1,10 +1,10 @@
 """The nightly run: refresh the mirror, validate it, publish an HTML report.
 
 One pass over each document: the official CEN NeTEx schema, including its key/keyref constraints,
-plus every profile rule. `--netex-max-mb` can bound the schema by document size; it defaults to no
-bound, because a conforming delivery validates quickly. A delivery that breaks the schema is slow,
-since libxml2 backtracks through its content models on every error, so a corpus in a bad state is
-where the bound earns its keep.
+plus every profile rule. `--netex-max-mb` bounds the *schema* by document size -- a document over
+it is still checked against every rule -- and defaults to no bound, because a conforming delivery
+validates quickly. A delivery that breaks the schema is slow, since libxml2 backtracks through its
+content models on every error, so a corpus in a bad state is where the bound earns its keep.
 
 The cross-file id check is off: it compares objects by fingerprint, which tells a real clash from
 the same object delivered for two partitions only approximately, so it is run by hand
@@ -56,9 +56,10 @@ def run(data_dir: Path, out_dir: Path, *, jobs: int | None, netex_max_mb: float 
         reference = fetch_module.mirror_reference(data_dir.parent / REFERENCE_DIR, quiet=True)
         _log("fetched", f"{len(mirrored)} documents, {len(reference)} reference files")
 
-    bound = ["--max-size", str(netex_max_mb)] if netex_max_mb else []
+    bound = ["--xsd-max-mb", str(netex_max_mb)] if netex_max_mb else []
     _log("validating", "CEN NeTEx schema + profile rules, all documents"
-         + (f", schema up to {netex_max_mb:g} MB" if netex_max_mb else ""))
+         + (f" (schema only up to {netex_max_mb:g} MB; larger ones still get every rule)"
+            if netex_max_mb else ""))
     validate([str(data_dir), *common, "--xsd", "netex", "--samples", "3", *bound,
               "--json", str(findings_json), "--summary-only", "-o", str(run_dir / "summary.txt")])
 

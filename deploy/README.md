@@ -40,10 +40,12 @@ sizes its pool from the container's own limit (it reads the cgroup, not the host
 The unit asks for 32 GB, which lets all 8 cores work; 8 GB still finishes, with three workers.
 A full run takes roughly an hour, most of it in the profile rules.
 
-Schema validation is quick on conforming documents -- the 613 MB national export clears the CEN
-schema in under half a minute -- and slow on broken ones, because libxml2 backtracks through its
-content models for every error. `NETEX_MAX_MB` can bound that pass by document size if a corpus
-ever lands in a bad state; it is unset by default.
+Schema validation is quick on conforming documents and slow on broken ones, because libxml2
+backtracks through its content models for every error: with the key/keyref constraints on, the
+613 MB national export takes about eight minutes on its own. `NETEX_MAX_MB` bounds *the schema*
+by document size if a corpus ever lands in a bad state -- a document over it is still checked
+against every rule, it just gets no schema verdict. Unset by default, and best left unset: a
+nightly run has the night.
 
 ## Docker instead
 

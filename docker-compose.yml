@@ -8,7 +8,7 @@ services:
       TZ: Europe/Amsterdam
       RUN_AT: "03:00"          # nightly, local time
       RUN_ON_START: "0"        # 1 to also validate right after starting the container
-      # NETEX_MAX_MB: "60"     # bound the CEN pass by document size; unset means no bound
+      # NETEX_MAX_MB: "60"     # skip the schema (not the rules) above this size; unset means no bound
       KEEP_RUNS: "14"
       # JOBS: "4"              # default: from CPU count and available memory
     volumes:

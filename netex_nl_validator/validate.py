@@ -23,6 +23,7 @@ from .rules import run_rules
 class Options:
     published: date | None = None       # publication date of the file being validated
     xsd: str = "netex"                  # the CEN NeTEx schema, or "none"
+    xsd_max_mb: float | None = None     # above this, run the rules but skip the schema
     xsd_kind: str = "constraints"       # "plain" structure only, or "constraints" (key/keyref too)
     netex_version: str = xsd_module.DEFAULT_NETEX
     netex_xsd: str | None = None        # path to an external NeTEx schema, overriding netex_version
@@ -66,7 +67,12 @@ def validate_document(doc: etree._ElementTree, report: FileReport, opts: Options
         version = tof.get("version") if tof is not None else None
         if version and version not in report.declared_versions:
             report.declared_versions.append(version)
-    if opts.xsd != "none" and not ({"XSD"} & opts.skip):
+    # A document over the bound is still validated against every rule; only the schema is
+    # skipped, because libxml2 backtracks through its content models on each error and a broken
+    # 600 MB delivery can take hours. The report then shows no schema for it, which _cen() reads
+    # as "niet tegen CEN gecontroleerd (te groot)".
+    too_big = opts.xsd_max_mb is not None and report.size_bytes > opts.xsd_max_mb * 1024 * 1024
+    if opts.xsd != "none" and not too_big and not ({"XSD"} & opts.skip):
         if opts.xsd == "netex":
             report.schemas.append(xsd.validate_netex(doc, opts.xsd_kind, out, opts.netex_version,
                                                      opts.netex_xsd))

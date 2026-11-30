@@ -28,7 +28,11 @@ def _human(n: int) -> str:
     return str(n)
 
 
-GB_PER_WORKER = 2.5  # a 330 MB national export peaks at ~2 GB resident
+# The 613 MB national export peaks at 4.3 GB resident when validated against the schema with its
+# key/keyref constraints, which is the worst case the nightly meets: libxml2 holds an identity
+# table for every keyed element on top of the tree. Files are validated largest first, so the
+# heaviest ones run at the same time -- size the pool for them, not for the average.
+GB_PER_WORKER = 4.5
 
 
 def cgroup_memory_gb() -> float | None:
@@ -175,6 +179,11 @@ def main(argv: list[str] | None = None) -> int:
                     help="check that an id names the same object in every document. Off by default: "
                          "it compares objects by fingerprint and tells a genuine clash from the same "
                          "object delivered twice only approximately")
+    ap.add_argument("--xsd-max-mb", type=float, metavar="MB",
+                    help="validate documents larger than this against the rules only, skipping the "
+                         "schema. A delivery that breaks the schema is slow to validate, because "
+                         "libxml2 backtracks on every error, and this bounds that without leaving "
+                         "the document unchecked")
     ap.add_argument("--max-size", type=float, metavar="MB",
                     help="skip documents larger than this (uncompressed MB). Validating a 200 MB "
                          "delivery against the full CEN NeTEx schema takes tens of minutes, so bound "
@@ -293,7 +302,7 @@ def main(argv: list[str] | None = None) -> int:
     reference.set_reference_ids(ref_ids)
 
     opts = Options(xsd=args.xsd, xsd_kind=args.xsd_kind, netex_version=args.netex_version,
-                   netex_xsd=args.netex_xsd,
+                   netex_xsd=args.netex_xsd, xsd_max_mb=args.xsd_max_mb,
                    rules=not args.no_rules,
                    only=set(args.rule), skip=set(args.skip), max_samples=max(args.samples, 1),
                    low_memory=args.low_memory)
