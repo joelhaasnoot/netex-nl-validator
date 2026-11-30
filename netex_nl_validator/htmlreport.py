@@ -23,7 +23,7 @@ from . import specindex
 from .loader import data_owner
 
 # What the E and W badges stand for, shown on hover.
-SEVERITY = {"error": "Error", "warning": "Waarschuwing"}
+SEVERITY = {"error": "Fout", "warning": "Waarschuwing"}
 
 NDOV_BASE = "https://data.ndovloket.nl/netex/"
 
