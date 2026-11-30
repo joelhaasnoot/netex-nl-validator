@@ -52,9 +52,12 @@ def run(data_dir: Path, out_dir: Path, *, jobs: int | None, netex_max_mb: float 
 
     if fetch:
         _log("fetching", f"{data_dir} + CHB reference data")
-        mirrored = fetch_module.mirror(data_dir, quiet=True)
+        # Prune: NDOV's listing is a rolling window, and a mirror that only adds keeps scoring
+        # deliveries nobody publishes any more. The corpus is exactly what is live.
+        mirrored = fetch_module.mirror(data_dir, quiet=True, prune_mode="on")
         reference = fetch_module.mirror_reference(data_dir.parent / REFERENCE_DIR, quiet=True)
-        _log("fetched", f"{len(mirrored)} documents, {len(reference)} reference files")
+        _log("fetched", f"{len(mirrored)} documents (everything data.ndovloket.nl publishes), "
+                        f"{len(reference)} reference files")
 
     bound = ["--xsd-max-mb", str(netex_max_mb)] if netex_max_mb else []
     _log("validating", "CEN NeTEx schema + profile rules, all documents"

@@ -75,9 +75,51 @@ def _download(url: str, dest: Path) -> tuple[str, str]:
         return url, f"error: {e}"
 
 
+def stale(dest_dir: Path, rels: list[str]) -> list[Path]:
+    """Mirrored documents that are no longer published.
+
+    NDOV withdraws a delivery by dropping it from the listing, and the mirror only ever adds, so
+    a withdrawn file stays on disk and keeps counting towards the corpus and the scores. This is
+    what `--prune` removes: files under dest_dir with a NeTEx suffix that the listing no longer
+    mentions. Nothing else is touched.
+    """
+    wanted = {(dest_dir / r).resolve() for r in rels}
+    return sorted(p for p in dest_dir.rglob("*")
+                  if p.is_file() and p.name.lower().endswith(_NETEX_SUFFIXES)
+                  and p.resolve() not in wanted)
+
+
+def prune(dest_dir: Path, rels: list[str], dry_run: bool = True,
+          quiet: bool = False) -> list[Path]:
+    """Remove (or, dry, just report) mirrored documents that are no longer published."""
+    gone = stale(dest_dir, rels)
+    for p in gone:
+        if not quiet:
+            verb = "would remove" if dry_run else "removed"
+            print(f"[prune] {verb} {p}", file=sys.stderr)
+        if not dry_run:
+            p.unlink()
+    if not dry_run:                       # tidy up directories the delete emptied
+        for d in sorted((d for d in dest_dir.rglob("*") if d.is_dir()),
+                        key=lambda d: len(d.parts), reverse=True):
+            if not any(d.iterdir()):
+                d.rmdir()
+    total = sum(1 for p in dest_dir.rglob("*")
+                if p.is_file() and p.name.lower().endswith(_NETEX_SUFFIXES))
+    # One line even on a quiet run: what the corpus is made of belongs in the log.
+    print(f"[prune] {len(gone)} no longer published, {total} mirrored, {len(rels)} published"
+          + (" (dry run, nothing removed)" if dry_run else ""), file=sys.stderr)
+    return gone
+
+
 def mirror(dest_dir: Path, base_url: str = DEFAULT_BASE_URL, include: str | None = None,
-           jobs: int = 8, quiet: bool = False) -> list[Path]:
-    """Download (or refresh) all remote files into dest_dir. Returns the local paths."""
+           jobs: int = 8, quiet: bool = False, prune_mode: str | None = None) -> list[Path]:
+    """Download (or refresh) all remote files into dest_dir. Returns the local paths.
+
+    `prune_mode` is None, "dry" or "on": with a listing in hand this is the moment to notice what
+    the server no longer publishes. Pruning is refused alongside `include`, because a filtered
+    listing says nothing about the files it filtered out.
+    """
     rels = list_remote(base_url)
     if include:
         rx = re.compile(include)
@@ -89,4 +131,9 @@ def mirror(dest_dir: Path, base_url: str = DEFAULT_BASE_URL, include: str | None
             url, status = fut.result()
             if not quiet or status.startswith("error"):
                 print(f"[fetch] {status:<11} {url}", file=sys.stderr)
+    if prune_mode:
+        if include:
+            print("[prune] skipped: --include means the listing is partial", file=sys.stderr)
+        else:
+            prune(dest_dir, rels, dry_run=prune_mode == "dry", quiet=quiet)
     return [p for p in paths if p.exists()]

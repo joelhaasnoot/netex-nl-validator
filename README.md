@@ -83,6 +83,19 @@ backtracks through its content models for every error: the same file that takes 
 NeTEx 2.0 took half an hour against 1.1, which rejects constructs the profile uses. If a pass
 crawls, suspect the schema before the data.
 
+### The mirror is exactly what NDOV publishes
+
+`data.ndovloket.nl` is a rolling window, not an archive: an operator publishes a new export and
+the previous one disappears from the listing within days. A mirror that only ever downloads keeps
+scoring deliveries nobody publishes any more -- on one run 100 of the 177 mirrored files were
+withdrawn, 90 of them historical test material and 10 superseded operator exports that still
+counted towards the corpus.
+
+So `--fetch --prune on` removes what the listing no longer mentions, which is what the nightly
+does: the corpus is exactly the live set. `--prune dry` reports the same files without deleting
+anything, and pruning is refused alongside `--include`, since a filtered listing says nothing
+about the files it filtered out. Keeping history means keeping a mirror of your own.
+
 ### Which file is "latest"?
 
 `--latest` groups files by the operator/partition part of the NDOV filename — date, sequence-number

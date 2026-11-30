@@ -758,3 +758,27 @@ def test_oversized_documents_still_get_every_rule(tmp_path):
     (unbounded,) = validate_path(str(f), Options(xsd="netex"))
     assert unbounded.schemas == ["NeTEx 2.0"]
     assert "DRG.Algemeen.LegeElementen" in unbounded.results
+
+
+def test_prune_removes_only_what_is_no_longer_published(tmp_path):
+    """The mirror only ever adds, so withdrawn deliveries need removing deliberately."""
+    from netex_nl_validator import fetch
+
+    for rel in ("arr/NeTEx_ARR_A.xml.gz", "ebs/NeTEx_EBS_B.xml.gz", "ebs/NeTEx_EBS_withdrawn.xml.gz"):
+        p = tmp_path / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(b"x")
+    (tmp_path / "notes.txt").write_text("not a delivery")      # must survive
+
+    published = ["arr/NeTEx_ARR_A.xml.gz", "ebs/NeTEx_EBS_B.xml.gz"]
+    assert [p.name for p in fetch.stale(tmp_path, published)] == ["NeTEx_EBS_withdrawn.xml.gz"]
+
+    # A dry run reports and removes nothing.
+    assert fetch.prune(tmp_path, published, dry_run=True, quiet=True)
+    assert (tmp_path / "ebs/NeTEx_EBS_withdrawn.xml.gz").exists()
+
+    assert fetch.prune(tmp_path, published, dry_run=False, quiet=True)
+    assert not (tmp_path / "ebs/NeTEx_EBS_withdrawn.xml.gz").exists()
+    assert (tmp_path / "arr/NeTEx_ARR_A.xml.gz").exists()
+    assert (tmp_path / "notes.txt").exists()                   # only NeTEx documents are pruned
+    assert fetch.stale(tmp_path, published) == []

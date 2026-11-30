@@ -169,6 +169,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("paths", nargs="*", type=Path, help="files (.xml, .xml.gz, .zip) or directories")
     ap.add_argument("--fetch", action="store_true",
                     help="mirror the NDOV Loket NeTEx directory to --cache-dir first and validate everything in it")
+    ap.add_argument("--prune", choices=["dry", "on"], metavar="dry|on",
+                    help="with --fetch: report ('dry') or remove ('on') mirrored documents that "
+                         "data.ndovloket.nl no longer publishes. The mirror otherwise only adds, "
+                         "so a withdrawn delivery keeps counting towards the corpus and the scores")
     ap.add_argument("--fetch-reference", action="store_true",
                     help="also mirror the central CHB stop register (data.ndovloket.nl/haltes) into "
                          f"./{reference.REFERENCE_DIR}, which --reference then picks up by default")
@@ -252,8 +256,11 @@ def main(argv: list[str] | None = None) -> int:
 
     paths = list(args.paths)
     if args.fetch:
-        fetch.mirror(args.cache_dir, args.base_url, args.include, quiet=args.quiet)
+        fetch.mirror(args.cache_dir, args.base_url, args.include, quiet=args.quiet,
+                     prune_mode=args.prune)
         paths.append(args.cache_dir)
+    elif args.prune:
+        ap.error("--prune needs --fetch: the listing decides what is still published")
     if args.fetch_reference:
         fetch.mirror_reference(args.cache_dir.parent / reference.REFERENCE_DIR, quiet=args.quiet)
     if not paths:

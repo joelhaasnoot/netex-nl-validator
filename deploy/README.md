@@ -19,6 +19,9 @@ journalctl --user -u netex-nl-validator -f         # watch it
 systemctl --user list-timers netex-nl-validator\*  # when it next fires
 ```
 
+The run mirrors what NDOV publishes and removes what it no longer publishes, so the corpus is
+exactly the live set; the journal line `[prune] N no longer published` says how many went.
+
 Reports appear in `/var/www/netex.waarisdetrein.nl/<date>/site/`, with `latest` pointing at the newest run. The
 mirror (~1 GB) and the CHB reference data live in docker volumes and are reused each night, so
 only changed files are downloaded.
