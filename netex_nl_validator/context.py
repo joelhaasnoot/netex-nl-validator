@@ -288,9 +288,14 @@ class DocIndex:
 class FrameContext:
     """Everything the rules need about one CompositeFrame."""
 
-    def __init__(self, cf: etree._Element, profile: str, doc: DocIndex | None = None):
+    def __init__(self, cf: etree._Element, profile: str, doc: DocIndex | None = None,
+                 published: date | None = None):
         self.cf = cf
         self.profile = profile
+        # When NDOV published the delivery. Rules about the future judge it as of then, not now:
+        # a file published in October that starts in November was correct when it was published,
+        # and stays correct however long it sits in the mirror.
+        self.published = published
         self.doc = doc if doc is not None else DocIndex(cf.getroottree().getroot())
         self.by_tag: dict[str, list[etree._Element]] = defaultdict(list)
         for el in cf.iter(*_INDEXED):

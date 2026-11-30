@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass, field
+from datetime import date
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from lxml import etree
@@ -11,8 +12,8 @@ from lxml import etree
 from . import xsd
 from . import xsd as xsd_module
 from .context import (DRG, FLEX, N, REF, VEH, DocIndex, FrameContext, element_fingerprint, frame_kind,
-                      parse_profile_version, text, type_of_frame)
-from .loader import iter_documents
+                      parse_date, parse_profile_version, text, type_of_frame)
+from .loader import iter_documents, published_at
 from .model import ERROR, Collector, FileReport
 from .reference import reference_codespaces, reference_ids
 from .rules import run_rules
@@ -20,6 +21,7 @@ from .rules import run_rules
 
 @dataclass
 class Options:
+    published: date | None = None       # publication date of the file being validated
     xsd: str = "netex"                  # which schema layer(s): netex | profile | both | none
     xsd_kind: str = "plain"             # "plain" structure only, or "constraints" (key/keyref too)
     netex_version: str = xsd_module.DEFAULT_NETEX
@@ -74,6 +76,7 @@ def validate_document(doc: etree._ElementTree, report: FileReport, opts: Options
         if opts.xsd in ("profile", "both"):
             report.schemas.append(xsd.validate_profile(doc, opts.xsd_kind, out, document_version,
                                                        opts.profile_version))
+    _record_validity(frames, report)
     index = DocIndex(root, reference_ids(), reference_codespaces())
     for frame in frames:
         profile = detect_profile(frame)
@@ -82,7 +85,23 @@ def validate_document(doc: etree._ElementTree, report: FileReport, opts: Options
         if report.location_system is None:
             report.location_system = text(frame, f"{N}FrameDefaults/{N}DefaultLocationSystem")
         if opts.rules:
-            run_rules(FrameContext(frame, profile, index), out, opts.only or None, opts.skip or None)
+            run_rules(FrameContext(frame, profile, index, opts.published), out,
+                      opts.only or None, opts.skip or None)
+
+
+def _record_validity(frames: list[etree._Element], report: FileReport) -> None:
+    """The delivery's own validity: the widest ValidBetween span across its top-level frames."""
+    starts, ends = [], []
+    for frame in frames:
+        vb = frame.find(N + "ValidBetween")
+        if vb is None:
+            continue
+        if (d := parse_date(text(vb, N + "FromDate"))) is not None:
+            starts.append(d)
+        if (d := parse_date(text(vb, N + "ToDate"))) is not None:
+            ends.append(d)
+    report.valid_from = min(starts).isoformat() if starts else None
+    report.valid_to = max(ends).isoformat() if ends else None
 
 
 def validate_path(path: str, opts: Options) -> list[FileReport]:
@@ -95,8 +114,11 @@ def validate_path(path: str, opts: Options) -> list[FileReport]:
         return [r]
     if not docs:
         return [FileReport(path=str(p), fatal="Geen XML-documenten gevonden")]
+    published = published_at(p)
+    opts = replace(opts, published=published) if opts.published is None else opts
     for member, size, parse in docs:
-        report = FileReport(path=str(p), member=member, size_bytes=size)
+        report = FileReport(path=str(p), member=member, size_bytes=size,
+                            published=published.isoformat() if published else None)
         t0 = time.perf_counter()
         try:
             doc = parse()

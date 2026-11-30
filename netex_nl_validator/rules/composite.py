@@ -113,10 +113,19 @@ _frame_type_rule("SiteFrame", "NL_TT_SITE", {FLEX})
 def _validity_rules(prefix: str, profiles, holder):
     @rule(f"{prefix}.ValidBetween.A", "Leveringgeldigheid valt in de toekomst", profiles, WARNING)
     def valid_future(ctx: FrameContext, report):
+        """Judged as of the publication date, not today.
+
+        A delivery published in October that takes effect in November was correct when it was
+        published, and does not become wrong by sitting in the mirror. Only when the publication
+        date is unknown does this fall back to today.
+        """
+        as_of = ctx.published or date.today()
         for vb in holder(ctx):
             d = parse_date(text(vb, N + "FromDate"))
-            if d is not None and d <= date.today():
-                report(vb, f"FromDate {text(vb, N + 'FromDate')} ligt niet in de toekomst")
+            if d is not None and d <= as_of:
+                when = "bij publicatie" if ctx.published else "vandaag"
+                report(vb, f"FromDate {text(vb, N + 'FromDate')} ligt niet in de toekomst "
+                           f"({when}, {as_of.isoformat()})")
 
     @rule(f"{prefix}.ValidBetween.B", "Leveringgeldigheid minimaal één dag", profiles)
     def valid_order(ctx: FrameContext, report):

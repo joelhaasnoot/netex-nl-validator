@@ -5,7 +5,7 @@ from __future__ import annotations
 import gzip
 import re
 import zipfile
-from datetime import datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -110,6 +110,14 @@ def latest_per_delivery(files: list[Path]) -> list[Path]:
 def is_test_material(path: Path) -> bool:
     """Test fixtures rather than a published delivery: NDOV's test/ folder, or a TEST_ name."""
     return "test" in (p.lower() for p in path.parts[:-1]) or path.name.upper().startswith("TEST_")
+
+
+def published_at(path: Path) -> date | None:
+    """The date NDOV published the file, from the Last-Modified the mirror keeps."""
+    try:
+        return datetime.fromtimestamp(path.stat().st_mtime, tz=UTC).date()
+    except OSError:
+        return None
 
 
 def published_after(path: Path, cutoff: float) -> bool:

@@ -16,7 +16,7 @@ import math
 import re
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from . import specindex
@@ -78,6 +78,9 @@ class Document:
     fatal: str | None = None
     results: list[dict] = field(default_factory=list)
     is_test: bool = False
+    published: str | None = None    # when NDOV published it
+    valid_from: str | None = None   # the delivery's own ValidBetween
+    valid_to: str | None = None
 
     @property
     def short_name(self) -> str:
@@ -191,6 +194,17 @@ class Corpus:
     def archive(self) -> list[Document]:
         return [d for d in self.documents if d.is_test]
 
+    @property
+    def window(self) -> tuple[date, date] | None:
+        """The span every swimlane is drawn against, so lanes compare across operators."""
+        seen = [d for doc in self.documents
+                for d in (_as_date(doc.published), _as_date(doc.valid_from), _as_date(doc.valid_to))
+                if d is not None]
+        if not seen:
+            return None
+        lo, hi = min(seen), max(seen)
+        return (lo, hi) if hi > lo else (lo, lo + timedelta(days=1))
+
     @staticmethod
     def totals(docs: list[Document]) -> tuple[int, int, int, int]:
         return (len(docs), sum(d.size_bytes for d in docs), sum(d.errors for d in docs),
@@ -211,8 +225,13 @@ def build(payloads: list[dict], supersede: tuple[str, ...] = ()) -> Corpus:
                     size_bytes=raw.get("size_bytes", 0), seconds=0.0,
                     profiles=raw.get("profiles", []), declared_versions=raw.get("declared_versions", []),
                     location_system=raw.get("location_system"), fatal=raw.get("fatal"),
-                    is_test="/test/" in name.replace("\\", "/"))
+                    is_test="/test/" in name.replace("\\", "/"),
+                    published=raw.get("published"), valid_from=raw.get("valid_from"),
+                    valid_to=raw.get("valid_to"))
             doc.seconds += raw.get("seconds", 0.0)
+            for attr in ("published", "valid_from", "valid_to"):
+                if getattr(doc, attr) is None and raw.get(attr):
+                    setattr(doc, attr, raw[attr])
             for schema in raw.get("schemas", []):
                 if schema not in doc.schemas:
                     doc.schemas.append(schema)
@@ -394,6 +413,21 @@ td.file { overflow-wrap: anywhere; }
 .beta b { font-family: var(--mono); font-size: .66rem; font-weight: 600; letter-spacing: .08em;
           color: var(--warn); border: 1px solid currentColor; border-radius: 4px;
           padding: .05rem .34rem; }
+td.lane { width: 15rem; min-width: 11rem; vertical-align: middle; }
+th.lane-head { font-family: var(--mono); text-transform: none; letter-spacing: 0; white-space: nowrap; }
+.track { position: relative; display: block; height: 9px; border-radius: 5px;
+         background: var(--surface-2); }
+.track .span { position: absolute; top: 0; height: 100%; border-radius: 5px;
+               background: var(--accent); opacity: .55; }
+.track .pub { position: absolute; top: -2px; width: 2px; height: 13px; border-radius: 1px;
+              background: var(--ink-2); }
+.track .pub.late { background: var(--crit); width: 3px; }
+table.lane-only { margin: .35rem 0 .2rem; }
+table.lane-only td { border: 0; padding: 0; width: 100%; }
+.legend { display: inline-block; vertical-align: middle; border-radius: 3px; }
+.legend.span { width: 1.6rem; height: 8px; background: var(--accent); opacity: .55; }
+.legend.pub { width: 2px; height: 11px; background: var(--ink-2); }
+.legend.pub.late { background: var(--crit); width: 3px; }
 .rule { overflow-wrap: anywhere; }
 .where { font-family: var(--mono); font-size: .68rem; color: var(--ink-3); white-space: nowrap; }
 .note { background: var(--accent-soft); border-radius: 10px; padding: .9rem 1.1rem; margin-top: 1rem;
@@ -521,7 +555,51 @@ def _owner_card(owner: Owner) -> str:
             f'<div class="bars">{bars}</div></div></div>')
 
 
-def _doc_row(doc: Document) -> str:
+def _as_date(value: str | None) -> date | None:
+    try:
+        return date.fromisoformat(value) if value else None
+    except ValueError:
+        return None
+
+
+def _nl(d: date | None) -> str:
+    return d.strftime("%d-%m-%Y") if d else "onbekend"
+
+
+def _lane(doc: Document, window: tuple[date, date] | None) -> str:
+    """One file's swimlane: the bar is its own ValidBetween, the mark is when NDOV published it.
+
+    Every lane shares the corpus window, so a delivery that runs out next week is visibly shorter
+    than one that runs to next summer, and a file published long after it took effect shows its
+    mark sitting inside the bar instead of before it.
+    """
+    if window is None:
+        return ""
+    lo, hi = window
+    span = (hi - lo).days or 1
+
+    def at(d: date) -> float:
+        return max(0.0, min(100.0, (d - lo).days / span * 100))
+
+    start, end, pub = _as_date(doc.valid_from), _as_date(doc.valid_to), _as_date(doc.published)
+    parts = []
+    if start and end:
+        left = at(start)
+        parts.append(f'<span class="span" style="left:{left:.2f}%;'
+                     f'width:{max(at(end) - left, 0.6):.2f}%"></span>')
+    if pub:
+        # Same test as CompositeFrame.ValidBetween.A: published on the day it takes effect is
+        # already too late, so the mark turns red exactly when the rule warns.
+        late = start is not None and pub >= start
+        parts.append(f'<span class="pub{" late" if late else ""}" style="left:{at(pub):.2f}%"></span>')
+    if not parts:
+        return '<td class="lane"></td>'
+    title = (f"geldig {_nl(start)} t/m {_nl(end)} · gepubliceerd {_nl(pub)}"
+             if start or end else f"gepubliceerd {_nl(pub)}")
+    return f'<td class="lane"><span class="track" title="{_e(title)}">{"".join(parts)}</span></td>'
+
+
+def _doc_row(doc: Document, window: tuple[date, date] | None = None) -> str:
     search = _e(" ".join([doc.owner, doc.name, *(r["rule"] for r in doc.results)]).lower())
     state = "err" if doc.errors or doc.fatal else "ok"
     chips = "".join(f'<span class="chip">{_e(c)}</span>' for c in
@@ -531,7 +609,8 @@ def _doc_row(doc: Document) -> str:
             f'<td class="n">{_size(doc.size_bytes)}</td>'
             f'<td class="n"><span class="chip {state}">{_num(doc.errors)}</span></td>'
             f'<td class="n">{_num(doc.warnings)}</td>'
-            f'<td class="n">{_num(len(doc.results))}</td></tr>')
+            f'<td class="n">{_num(len(doc.results))}</td>'
+            + _lane(doc, window) + "</tr>")
 
 
 def _conflict_rows(conflicts: list[dict], with_owners: bool = False) -> str:
@@ -592,14 +671,17 @@ def render_index(corpus: Corpus, stylesheet: str = "style.css") -> str:
         f'<td class="meta">{_e(_layer(rule))}</td>'
         f'<td class="n">{_num(files)}</td><td class="n">{_num(count)}</td></tr>'
         for rule, sev, files, count in corpus.rules)
+    window = corpus.window
     owner_tables = "".join(
         f'<section data-group id="{_e(slug(o.code))}"><h2>{_e(o.code)} '
         f'<span class="meta">score {o.score().value:.1f} · {len(o.documents)} '
         f'document{"en" if len(o.documents) != 1 else ""}</span></h2>'
         '<div class="scroll"><table><thead><tr><th>bestand</th><th class="n">omvang</th>'
         '<th class="n">fouten</th><th class="n">waarsch.</th><th class="n">klassen</th>'
-        '</tr></thead><tbody>'
-        + "".join(_doc_row(d) for d in sorted(o.documents, key=lambda d: -d.errors))
+        + (f'<th class="lane-head">{_e(_nl(window[0]))} — {_e(_nl(window[1]))}</th>'
+           if window else "")
+        + '</tr></thead><tbody>'
+        + "".join(_doc_row(d, window) for d in sorted(o.documents, key=lambda d: -d.errors))
         + "</tbody></table></div></section>"
         for o in corpus.owners)
     schemas = sorted({s for d in corpus.documents for s in d.schemas})
@@ -664,7 +746,10 @@ def render_index(corpus: Corpus, stylesheet: str = "style.css") -> str:
 
   <h2>Documenten per organisatie</h2>
   <p>Elk bestand heeft een eigen pagina met al zijn bevindingen en een link naar het origineel op
-  NDOV Loket.</p>
+  NDOV Loket. De balk rechts is de geldigheid van de levering — <span class="legend span"></span>
+  van FromDate tot ToDate — met de publicatiedatum erbij:
+  <span class="legend pub"></span> vooraf gepubliceerd,
+  <span class="legend pub late"></span> pas op of na de ingangsdatum. Alle balken delen dezelfde tijdschaal.</p>
   <input class="filter" type="search" placeholder="Filter op bestand, organisatie of regel…"
          autocomplete="off" aria-label="Filter documenten">
   {owner_tables}
@@ -679,8 +764,23 @@ def render_index(corpus: Corpus, stylesheet: str = "style.css") -> str:
 {FILTER_SCRIPT}{TAIL}"""
 
 
-def render_document(doc: Document, stylesheet: str = "../style.css", index: str = "../index.html") -> str:
+def render_document(doc: Document, stylesheet: str = "../style.css", index: str = "../index.html",
+                    window: tuple[date, date] | None = None) -> str:
     declared = doc.declared_versions[0] if doc.declared_versions else None
+    start, end, pub = (_as_date(doc.valid_from), _as_date(doc.valid_to), _as_date(doc.published))
+    dates = ""
+    if start or end or pub:
+        # The page's own lane spans this delivery plus its publication, so a file published after
+        # it took effect shows the gap it was late by.
+        # The corpus window where there is one, so this lane reads on the same scale as the
+        # index; otherwise the document's own span.
+        edges = [d for d in (start, end, pub) if d]
+        lane = _lane(doc, window or (min(edges), max(edges)))
+        late = ("" if not (start and pub and pub >= start)
+                else ' <span class="chip err">niet vooraf gepubliceerd</span>')
+        dates = (f'<p class="meta">geldig {_e(_nl(start))} t/m {_e(_nl(end))} · '
+                 f'gepubliceerd {_e(_nl(pub))}{late}</p>'
+                 f'<table class="lane-only"><tr>{lane}</tr></table>')
     rows = "".join(
         f'<tr><td class="n"><span class="sev {_e(r["severity"])}">{_num(r["count"])}×</span></td>'
         f'<td class="rule">{_rule_cell(r["rule"], declared)}'
@@ -705,6 +805,7 @@ def render_document(doc: Document, stylesheet: str = "../style.css", index: str 
   <p>Bron: {source}</p>
   <p>{chips}</p>
   {fatal}
+  {dates}
   <div class="facts">
     <div class="fact"><b>{_num(doc.errors)}</b><span>fouten</span></div>
     <div class="fact"><b>{_num(doc.warnings)}</b><span>waarschuwingen</span></div>
@@ -731,8 +832,9 @@ def write_site(corpus: Corpus, out_dir: Path) -> Path:
     (out_dir / "style.css").write_text(STYLE, encoding="utf-8")
     index = out_dir / "index.html"
     index.write_text(render_index(corpus), encoding="utf-8")
+    window = corpus.window
     for doc in corpus.documents:
-        (out_dir / doc.page).write_text(render_document(doc), encoding="utf-8")
+        (out_dir / doc.page).write_text(render_document(doc, window=window), encoding="utf-8")
     return index
 
 

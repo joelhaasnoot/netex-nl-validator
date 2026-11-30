@@ -5,7 +5,7 @@ import io
 import itertools
 import os
 import zipfile
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -604,3 +604,61 @@ def test_owner_card_is_clickable_as_a_whole():
     # the card, which is positioned for it.
     assert ".owner h3 a::after" in htmlreport.STYLE
     assert "position: relative" in htmlreport.STYLE.split(".owner {", 1)[1].split("}", 1)[0]
+
+
+def test_schema_constraints_resolve_central_objects_against_reference_data(tmp_path):
+    """With --xsd-kind constraints, a keyref to a centrally maintained object is not an error.
+
+    The schema's key/keyref checks see one document, and the profile lets a delivery leave central
+    objects out (§12.1), so a QuayRef into the CHB register fails the keyref while being correct.
+    It counts as resolved when the central data knows it, and stays an error when it does not.
+    """
+    from netex_nl_validator import reference
+    from netex_nl_validator.validate import Options, validate_path
+
+    f = tmp_path / "NeTEx_TST_A_20260101.xml"
+    f.write_text(VALID_DRG)
+    opts = Options(xsd="netex", xsd_kind="constraints", rules=False)
+
+    def quay_errors(known: set[str]) -> list[str]:
+        reference.set_reference_ids(frozenset(known))
+        try:
+            (report,) = validate_path(str(f), opts)
+        finally:
+            reference.set_reference_ids(frozenset())
+        return [r.rule_id for r in report.results.values() if "Quay" in r.rule_id]
+
+    # Nothing loaded: the schema cannot find the quays and says so.
+    assert quay_errors(set()), "expected the keyref to fail without reference data"
+    # The CHB register knows them, so they resolve.
+    assert quay_errors({"NL:CHB:Quay:1001", "NL:CHB:Quay:1002"}) == []
+    # One of them is unknown, which is a real dangling reference and stays reported.
+    assert quay_errors({"NL:CHB:Quay:1001"})
+
+
+def test_validity_is_judged_as_of_publication(tmp_path):
+    """A delivery that started in the past was still correct when it was published."""
+    from datetime import UTC
+
+    from netex_nl_validator.validate import Options, validate_path
+
+    # Starts a week from now, as the fixture does; published two years ago, so by then its start
+    # was in the future -- exactly the case that reading "today" got wrong.
+    f = tmp_path / "NeTEx_TST_A_20240101.xml"
+    f.write_text(VALID_DRG)
+    long_ago = datetime.now(tz=UTC) - timedelta(days=730)
+    os.utime(f, (long_ago.timestamp(), long_ago.timestamp()))
+
+    (report,) = validate_path(str(f), Options(xsd="none", rules=True))
+    assert report.published == long_ago.date().isoformat()
+    assert not [r for r in report.results if "ValidBetween.A" in r], report.results
+
+    # The report carries the delivery's own validity, for the timeline on the page.
+    assert report.valid_from == (date.today() + timedelta(days=7)).isoformat()
+    assert report.valid_to == (date.today() + timedelta(days=16)).isoformat()
+
+    # Published after it took effect: that is what the rule is for.
+    later = datetime.now(tz=UTC) + timedelta(days=30)
+    os.utime(f, (later.timestamp(), later.timestamp()))
+    (report,) = validate_path(str(f), Options(xsd="none", rules=True))
+    assert [r for r in report.results if "ValidBetween.A" in r], report.results

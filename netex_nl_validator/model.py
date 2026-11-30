@@ -49,6 +49,9 @@ class FileReport:
     ids: dict[str, tuple[int, int]] | None = None
     size_bytes: int = 0
     seconds: float = 0.0
+    published: str | None = None        # when NDOV published it (ISO date)
+    valid_from: str | None = None       # the delivery's own ValidBetween, widest span of its frames
+    valid_to: str | None = None
     fatal: str | None = None            # unreadable / not well-formed
     results: dict[str, RuleResult] = field(default_factory=dict)
 
@@ -74,6 +77,9 @@ class FileReport:
             "schemas": self.schemas,
             "size_bytes": self.size_bytes,
             "seconds": round(self.seconds, 3),
+            "published": self.published,
+            "valid_from": self.valid_from,
+            "valid_to": self.valid_to,
             "fatal": self.fatal,
             "errors": self.errors,
             "warnings": self.warnings,
