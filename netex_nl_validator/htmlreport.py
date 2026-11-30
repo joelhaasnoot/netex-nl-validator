@@ -316,8 +316,11 @@ STYLE = """
   --ink: #141a21; --ink-2: #4a5663; --ink-3: #6f7c8b;
   --accent: #1d4e8f; --accent-soft: #e5ecf7;
   --good: #1a6b4a; --good-soft: #e2f0e9;
-  --warn: #8a5a09; --warn-soft: #faefd9;
-  --crit: #9a2b24; --crit-soft: #fae6e4;
+  /* Warning and error must differ for a reader who cannot tell red from amber: deepening the
+     red to #7d1510 takes their separation under deuteranopia from ΔE 1.1 to 13.6, with 5.1:1 and
+     10.6:1 contrast on white. The letter badges carry the rest. */
+  --warn: #a35c00; --warn-soft: #fdeecd;
+  --crit: #7d1510; --crit-soft: #f7e2e0;
   --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -327,8 +330,8 @@ STYLE = """
     --ink: #e8edf3; --ink-2: #a9b6c4; --ink-3: #7d8b9a;
     --accent: #78aaf0; --accent-soft: #1b2a3f;
     --good: #6cc49a; --good-soft: #13291f;
-    --warn: #e0ad5a; --warn-soft: #2d2413;
-    --crit: #f08c84; --crit-soft: #301715;
+    --warn: #ffd166; --warn-soft: #332611;   /* ΔE 14.5 apart under deuteranopia */
+    --crit: #e8655c; --crit-soft: #351512;
     color-scheme: dark;
   }
 }
@@ -337,8 +340,8 @@ STYLE = """
   --ink: #e8edf3; --ink-2: #a9b6c4; --ink-3: #7d8b9a;
   --accent: #78aaf0; --accent-soft: #1b2a3f;
   --good: #6cc49a; --good-soft: #13291f;
-  --warn: #e0ad5a; --warn-soft: #2d2413;
-  --crit: #f08c84; --crit-soft: #301715;
+  --warn: #ffd166; --warn-soft: #332611;
+  --crit: #e8655c; --crit-soft: #351512;
   color-scheme: dark;
 }
 body { background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.55; }
@@ -401,9 +404,15 @@ td.file { overflow-wrap: anywhere; }
         background: var(--surface-2); color: var(--ink-2); white-space: nowrap; }
 .chip.err { background: var(--crit-soft); color: var(--crit); }
 .chip.ok { background: var(--good-soft); color: var(--good); }
-.sev { font-family: var(--mono); font-size: .7rem; font-weight: 600; }
+/* Severity is never colour alone: each count carries its letter, in a filled badge for an error
+   and an outlined one for a warning, so the two differ in shape as well as in hue. */
+.sev { font-family: var(--mono); font-size: .7rem; font-weight: 600; white-space: nowrap; }
+.sev b { display: inline-block; min-width: 1.1em; margin-right: .25em; padding: 0 .18em;
+         border-radius: 3px; text-align: center; font-weight: 700; }
 .sev.error { color: var(--crit); }
+.sev.error b { background: var(--crit); color: var(--surface); }
 .sev.warning { color: var(--warn); }
+.sev.warning b { border: 1px solid var(--warn); background: transparent; }
 .msg { font-family: var(--mono); font-size: .71rem; color: var(--ink-3); display: block;
        margin-top: .2rem; overflow-wrap: anywhere; }
 .msg i { font-style: normal; color: var(--ink-2); }
@@ -666,7 +675,8 @@ def render_index(corpus: Corpus, stylesheet: str = "style.css") -> str:
     # documented one; a document's own page links to the version that document declares.
     newest = max(specindex.versions(), default=None)
     rule_rows = "".join(
-        f'<tr><td class="n"><span class="sev {_e(sev)}">{"E" if sev == "error" else "W"}</span></td>'
+        f'<tr><td class="n"><span class="sev {_e(sev)}">'
+        f'<b>{"E" if sev == "error" else "W"}</b></span></td>'
         f'<td class="rule">{_rule_cell(rule, newest)}</td>'
         f'<td class="meta">{_e(_layer(rule))}</td>'
         f'<td class="n">{_num(files)}</td><td class="n">{_num(count)}</td></tr>'
@@ -782,7 +792,8 @@ def render_document(doc: Document, stylesheet: str = "../style.css", index: str 
                  f'gepubliceerd {_e(_nl(pub))}{late}</p>'
                  f'<table class="lane-only"><tr>{lane}</tr></table>')
     rows = "".join(
-        f'<tr><td class="n"><span class="sev {_e(r["severity"])}">{_num(r["count"])}×</span></td>'
+        f'<tr><td class="n"><span class="sev {_e(r["severity"])}">'
+        f'<b>{"E" if r["severity"] == "error" else "W"}</b>{_num(r["count"])}×</span></td>'
         f'<td class="rule">{_rule_cell(r["rule"], declared)}'
         + (f' <span class="chip">{_e(r["title"])}</span>' if r.get("title") else "")
         + "".join(f'<span class="msg">{_e(s["message"])}'
