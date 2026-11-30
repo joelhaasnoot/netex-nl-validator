@@ -23,7 +23,7 @@ from .rules import run_rules
 class Options:
     published: date | None = None       # publication date of the file being validated
     xsd: str = "netex"                  # which schema layer(s): netex | profile | both | none
-    xsd_kind: str = "plain"             # "plain" structure only, or "constraints" (key/keyref too)
+    xsd_kind: str = "constraints"       # "plain" structure only, or "constraints" (key/keyref too)
     netex_version: str = xsd_module.DEFAULT_NETEX
     netex_xsd: str | None = None        # path to an external NeTEx schema, overriding netex_version
     rules: bool = True

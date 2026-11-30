@@ -32,7 +32,8 @@ PROFILE_BUNDLES = ("9.3.0", "9.4.0")
 DEFAULT_PROFILE = "9.4.0"
 
 # "plain" validates structure only; "constraints" adds the schema's xsd:key/keyref identity
-# constraints, which can only see objects included in the document itself.
+# constraints, which can only see objects included in the document itself. That is why the
+# reference data answers the keyrefs for centrally maintained objects -- see _report.
 NETEX_ENTRY = {"plain": "NeTEx_publication-NoConstraint.xsd", "constraints": "NeTEx_publication.xsd"}
 PROFILE_ENTRY = {"plain": "netex-nl-geen-constraints.xsd", "constraints": "netex-nl-met-constraints.xsd"}
 

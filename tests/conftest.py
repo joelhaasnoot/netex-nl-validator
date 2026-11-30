@@ -3,6 +3,8 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 import pytest
+
+from netex_nl_validator import reference
 from lxml import etree
 
 from netex_nl_validator.model import FileReport
@@ -275,3 +277,24 @@ def run(xml: str, **opts) -> FileReport:
 @pytest.fixture
 def valid_xml() -> str:
     return VALID_DRG
+
+
+# Everything the sample delivery points at but does not carry: the CHB quays, the BISON
+# enumerations, the DOVA lists. In production those come from the mirrored reference data, and
+# both the Referenties rule and the schema's keyrefs resolve against them, so the tests load
+# them too -- otherwise --xsd-kind constraints reports every central reference as missing.
+def _external_ids(xml: str) -> frozenset[str]:
+    root = etree.fromstring(xml.encode())
+    defined = {el.get("id") for el in root.iter() if el.get("id")}
+    return frozenset(el.get("ref") for el in root.iter()
+                     if el.get("ref") and el.get("ref") not in defined)
+
+
+CENTRAL_IDS = _external_ids(VALID_DRG)
+
+
+@pytest.fixture(autouse=True)
+def _central_reference_data():
+    reference.set_reference_ids(CENTRAL_IDS)
+    yield
+    reference.set_reference_ids(frozenset())

@@ -194,9 +194,10 @@ def main(argv: list[str] | None = None) -> int:
                     help="which schema to validate against: 'netex' (default) the official CEN NeTEx "
                          "schema that the NL profile is a subset of, 'profile' the NL profile XSD for the "
                          "declared profile version, 'both', or 'none'")
-    ap.add_argument("--xsd-kind", choices=["plain", "constraints"], default="plain",
-                    help="'plain' (default) checks structure; 'constraints' adds the schema's own "
-                         "key/keyref checks, which cannot see centrally maintained objects")
+    ap.add_argument("--xsd-kind", choices=["plain", "constraints"], default="constraints",
+                    help="'constraints' (default) checks structure plus the schema's own key/keyref "
+                         "checks; references to centrally maintained objects are resolved against "
+                         "the reference data, so load it (or use 'plain') to avoid false positives")
     ap.add_argument("--netex-version", choices=list(xsd.NETEX_BUNDLES), default=xsd.DEFAULT_NETEX,
                     help=f"official NeTEx schema version (default {xsd.DEFAULT_NETEX}, the version NL "
                          f"deliveries declare)")
