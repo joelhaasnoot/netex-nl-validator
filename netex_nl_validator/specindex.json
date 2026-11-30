@@ -223,6 +223,10 @@
     "doc": "drg-9.3.0",
     "precision": "document"
    },
+   "DRG.ResourceFrame.ServiceFacilitySet.Voorbeeldwaarde": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
    "DRG.ResourceFrame.TransportAdministrativeZone": {
     "doc": "veh-9.3.0",
     "page": 21,
@@ -744,6 +748,10 @@
     "doc": "drg-9.3.0",
     "precision": "document"
    },
+   "FLEX.ResourceFrame.ServiceFacilitySet.Voorbeeldwaarde": {
+    "doc": "drg-9.3.0",
+    "precision": "document"
+   },
    "FLEX.ResourceFrame.TransportAdministrativeZone": {
     "doc": "veh-9.3.0",
     "page": 21,
@@ -1039,6 +1047,10 @@
     "precision": "document"
    },
    "VEH.ResourceFrame.ServiceFacilitySet.D": {
+    "doc": "elementen-9.3.0",
+    "precision": "document"
+   },
+   "VEH.ResourceFrame.ServiceFacilitySet.Voorbeeldwaarde": {
     "doc": "elementen-9.3.0",
     "precision": "document"
    },
@@ -1350,6 +1362,13 @@
     "precision": "rule",
     "section": "14.7.5",
     "title": "VehicleAccessFacilityList"
+   },
+   "DRG.ResourceFrame.ServiceFacilitySet.Voorbeeldwaarde": {
+    "doc": "drg-9.4.0",
+    "page": 70,
+    "precision": "element",
+    "section": "14.7.5",
+    "title": "ServiceFacilitySet"
    },
    "DRG.ResourceFrame.TransportAdministrativeZone": {
     "doc": "drg-9.4.0",
@@ -2205,6 +2224,13 @@
     "section": "8.7.5",
     "title": "VehicleAccessFacilityList"
    },
+   "FLEX.ResourceFrame.ServiceFacilitySet.Voorbeeldwaarde": {
+    "doc": "flex-9.4.0",
+    "page": 41,
+    "precision": "element",
+    "section": "8.7.5",
+    "title": "ServiceFacilitySet"
+   },
    "FLEX.ResourceFrame.TransportAdministrativeZone": {
     "doc": "flex-9.4.0",
     "page": 43,
@@ -2652,6 +2678,13 @@
     "precision": "rule",
     "section": "8.6.5",
     "title": "VehicleAccessFacilityList"
+   },
+   "VEH.ResourceFrame.ServiceFacilitySet.Voorbeeldwaarde": {
+    "doc": "veh-9.4.0",
+    "page": 46,
+    "precision": "element",
+    "section": "8.6.5",
+    "title": "ServiceFacilitySet"
    },
    "VEH.ResourceFrame.TransportAdministrativeZone": {
     "doc": "veh-9.4.0",

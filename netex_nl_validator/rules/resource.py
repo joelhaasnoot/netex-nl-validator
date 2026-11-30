@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from ..context import DRG, FLEX, N, VEH, FrameContext, private_codes, text
+from ..model import WARNING
 from . import TIMETABLE, rule
 
 ANY_RESOURCE = {DRG, FLEX, VEH}
@@ -109,12 +110,21 @@ FACILITY_SUBSETS = {
 }
 
 
+# The specification excludes these two in the text of rules A-D and then uses them in the sample
+# printed directly underneath: <SanitaryFacilityList>none</SanitaryFacilityList> and
+# <VehicleAccessFacilityList>unknown</VehicleAccessFacilityList>. A delivery following the sample
+# is not making a mistake the profile warned it about, so that is a warning; a value the profile
+# neither allows nor demonstrates stays an error.
+SPEC_SAMPLE_VALUES = {"none", "unknown"}
+
+
 def _facility_rule(letter, tag, allowed):
     @rule(f"ResourceFrame.ServiceFacilitySet.{letter}", tag, ANY_RESOURCE)
     def check(ctx: FrameContext, report):
         for sfs in ctx.all("ServiceFacilitySet"):
             for el in sfs.iterfind(N + tag):
-                bad = [v for v in (el.text or "").split() if v not in allowed]
+                bad = [v for v in (el.text or "").split()
+                       if v not in allowed and v not in SPEC_SAMPLE_VALUES]
                 if bad:
                     report(el, f"{tag} bevat niet-ondersteunde waarde(s) {', '.join(bad)} "
                                f"(toegestaan: {' | '.join(sorted(allowed))})")
@@ -123,6 +133,21 @@ def _facility_rule(letter, tag, allowed):
 
 for _letter, (_tag, _allowed) in FACILITY_SUBSETS.items():
     _facility_rule(_letter, _tag, _allowed)
+
+
+@rule("ResourceFrame.ServiceFacilitySet.Voorbeeldwaarde", "Waarde uit het voorbeeld in de specificatie",
+      ANY_RESOURCE, WARNING)
+def facility_sample_values(ctx: FrameContext, report):
+    """A value rules A-D exclude but the specification's own sample uses."""
+    for sfs in ctx.all("ServiceFacilitySet"):
+        for tag, allowed in FACILITY_SUBSETS.values():
+            for el in sfs.iterfind(N + tag):
+                used = sorted({v for v in (el.text or "").split()
+                               if v in SPEC_SAMPLE_VALUES and v not in allowed})
+                if used:
+                    report(el, f"{tag} gebruikt {', '.join(used)}: het profiel sluit die waarde uit "
+                               f"(toegestaan: {' | '.join(sorted(allowed))}) maar gebruikt haar zelf "
+                               f"in het voorbeeld onder de regel")
 
 
 @rule("InfrastructureFrame.ActivationPoint.A", "KarAddress", TIMETABLE)

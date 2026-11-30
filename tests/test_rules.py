@@ -675,3 +675,25 @@ def test_concession_authority_accepts_either_spelling():
     assert rule in rules_hit(run(base.format(extra="")))
     # Named in the financing role instead of on the Line: accepted.
     assert rule not in rules_hit(run(base.format(extra=financier)))
+
+
+def test_facility_values_from_the_specs_own_sample_are_a_warning():
+    """Rules A-D exclude 'none' and 'unknown'; the sample printed under them uses both.
+
+    §14.7.5 restricts each facility list and then shows <SanitaryFacilityList>none</…> and
+    <VehicleAccessFacilityList>unknown</…>. A delivery that followed the sample is not making the
+    mistake the rule describes, so it is reported apart, as a warning. A value the profile neither
+    allows nor demonstrates -- 'purchase', say -- is still an error.
+    """
+    sample = VALID_DRG.replace("<VehicleAccessFacilityList>manualRamp</VehicleAccessFacilityList>",
+                               "<VehicleAccessFacilityList>unknown</VehicleAccessFacilityList>")
+    hit = rules_hit(run(sample))
+    assert "DRG.ResourceFrame.ServiceFacilitySet.Voorbeeldwaarde" in hit
+    assert "DRG.ResourceFrame.ServiceFacilitySet.D" not in hit
+    assert run(sample).results["DRG.ResourceFrame.ServiceFacilitySet.Voorbeeldwaarde"].severity == "warning"
+
+    other = VALID_DRG.replace("<PassengerCommsFacilityList>freeWifi</PassengerCommsFacilityList>",
+                              "<PassengerCommsFacilityList>freeWifi purchase</PassengerCommsFacilityList>")
+    hit = rules_hit(run(other))
+    assert "DRG.ResourceFrame.ServiceFacilitySet.A" in hit
+    assert "DRG.ResourceFrame.ServiceFacilitySet.Voorbeeldwaarde" not in hit
