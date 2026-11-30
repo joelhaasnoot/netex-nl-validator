@@ -594,3 +594,13 @@ def test_report_separates_unchecked_ids_from_no_conflicts(tmp_path):
 
     page = htmlreport.render_index(htmlreport.build([with_ids]))
     assert "id-botsingen" in page and "alle drie logaritmisch" in page
+
+
+def test_owner_card_is_clickable_as_a_whole():
+    """The card is a click target, not just the operator code inside it."""
+    from netex_nl_validator import htmlreport
+
+    # A stretched link: the anchor stays real (keyboard, middle-click, copy link) and covers
+    # the card, which is positioned for it.
+    assert ".owner h3 a::after" in htmlreport.STYLE
+    assert "position: relative" in htmlreport.STYLE.split(".owner {", 1)[1].split("}", 1)[0]

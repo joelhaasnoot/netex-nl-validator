@@ -352,7 +352,13 @@ tbody tr:hover { background: var(--surface-2); }
 .board { display: grid; gap: .55rem; margin-top: 1rem; }
 .owner { background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
          display: grid; grid-template-columns: 4.2rem 1fr; gap: 0 1rem; padding: .8rem 1rem;
-         align-items: center; }
+         align-items: center; position: relative; transition: background .12s, border-color .12s; }
+/* The whole card is the click target: the heading's link is stretched over it, so it stays a real
+   link for the keyboard, for middle-click and for "copy link", and the card follows its focus. */
+.owner h3 a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.owner:hover { background: var(--surface-2); border-color: var(--accent); }
+.owner:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.owner:focus-within h3 a { outline: none; }
 .score { font-family: var(--mono); font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums;
          text-align: center; border-radius: 8px; padding: .25rem 0; letter-spacing: -0.03em; }
 .score small { display: block; font-size: .58rem; font-weight: 400; letter-spacing: .08em;
