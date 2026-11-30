@@ -192,7 +192,9 @@ def test_references_resolve_against_central_lists():
 def test_rule_filters():
     bad = VALID_DRG.replace('<PrivateCode type="UserStopCode">1001</PrivateCode>', "")
     assert rules_hit(run(bad, only={"DRG.ServiceFrame.Line"})) == set()
-    assert rules_hit(run(bad, skip={"DRG.ServiceFrame.ScheduledStopPoint"})) == set()
+    # Removing the code leaves <privateCodes></privateCodes> behind, which LegeElementen reports.
+    skip = {"DRG.ServiceFrame.ScheduledStopPoint", "DRG.Algemeen.LegeElementen"}
+    assert rules_hit(run(bad, skip=skip)) == set()
 
 
 def test_xsd_errors_are_aggregated():
@@ -697,3 +699,18 @@ def test_facility_values_from_the_specs_own_sample_are_a_warning():
     hit = rules_hit(run(other))
     assert "DRG.ResourceFrame.ServiceFacilitySet.A" in hit
     assert "DRG.ResourceFrame.ServiceFacilitySet.Voorbeeldwaarde" not in hit
+
+
+def test_empty_elements_are_reported():
+    """<Presentation/> carries nothing, and a parser cannot tell it from <Presentation></Presentation>."""
+    rule = "DRG.Algemeen.LegeElementen"
+    for spelling in ("<Presentation/>", "<Presentation></Presentation>"):
+        xml = VALID_DRG.replace("<Name>A - B</Name>", "<Name>A - B</Name>" + spelling, 1)
+        assert xml != VALID_DRG, "fixture Line name not found"
+        assert rule in rules_hit(run(xml)), spelling
+
+    # A reference carries its value in an attribute, so it is not empty; a bare one is.
+    assert rule not in rules_hit(run(VALID_DRG))
+    bare = VALID_DRG.replace('<QuayRef version="any" ref="NL:CHB:Quay:1001"/>', "<QuayRef/>", 1)
+    assert bare != VALID_DRG
+    assert rule in rules_hit(run(bare))

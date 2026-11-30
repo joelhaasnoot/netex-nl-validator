@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import re
 
+from lxml import etree
+
 from ..context import GML, N, FrameContext, parse_pos, parse_poslist
 from ..model import WARNING
 from ..reference import codespace
@@ -62,6 +64,29 @@ def element_identification(ctx: FrameContext, report):
                            f"NL:[Codespace]:[ObjectType]:[UniqueValue] ({_ID_CHARS})")
         if version is not None and not _VERSION.match(version):
             report(el, f"version '{version}' van '{ident}' is geen getal en niet 'any'")
+
+
+@rule("Algemeen.LegeElementen", "Leeg element", ALL_PROFILES, WARNING)
+def empty_elements(ctx: FrameContext, report):
+    """An element carrying nothing: no text, no children, no attribute that holds a value.
+
+    <Presentation/> says neither a colour nor that there is none, and a consumer cannot tell it
+    from an element that was left out -- except that it now has to handle both. Whether the
+    producer wrote <Presentation/> or <Presentation></Presentation> makes no difference: they are
+    the same element to any parser, and both are reported here.
+
+    An id or a version alone does not count as content, while any other attribute does, so a
+    reference like <QuayRef ref="..."/> is not empty but a bare <QuayRef/> is.
+    """
+    for el in ctx.cf.iter():
+        if not isinstance(el.tag, str):
+            continue                                  # comment or processing instruction
+        if len(el) or (el.text or "").strip():
+            continue
+        if set(el.attrib) - {"id", "version"}:
+            continue
+        report(el, f"<{etree.QName(el).localname}/> is leeg: geen tekst, geen kindelementen en "
+                   f"geen attribuut met inhoud")
 
 
 @rule("Algemeen.Uniekheid", "Unieke identificatie", ALL_PROFILES)

@@ -233,6 +233,14 @@ def resolve(rule_id: str, docs: list[SpecDoc], extracts: dict[str, Extract]) -> 
                 return {"doc": doc.key, "precision": "element", "section": hit["section"],
                         "page": hit["page"], "title": element}
 
+    # A rule this validator adds under one of the general chapters, such as
+    # Algemeen.LegeElementen: the chapter is the closest the documents come to stating it.
+    chapter = suffix.split(".")[0]
+    for doc in everywhere:
+        if (hit := extracts[doc.key].headings.get(chapter)):
+            return {"doc": doc.key, "precision": "chapter", "section": hit[0], "page": hit[1],
+                    "title": chapter}
+
     fallback = own[0] if own else general[0]
     return {"doc": fallback.key, "precision": "document"}
 

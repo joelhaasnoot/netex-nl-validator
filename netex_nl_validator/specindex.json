@@ -52,8 +52,11 @@
  "rules": {
   "9.3.0": {
    "DRG.Algemeen.Concessiegebonden-vervoer.A": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 31,
+    "precision": "chapter",
+    "section": "6.1",
+    "title": "Algemeen"
    },
    "DRG.Algemeen.Elementidentificatie.A": {
     "doc": "profiel-9.3.0",
@@ -62,9 +65,19 @@
     "section": "5.1",
     "title": "Identifiers"
    },
+   "DRG.Algemeen.LegeElementen": {
+    "doc": "profiel-9.3.0",
+    "page": 31,
+    "precision": "chapter",
+    "section": "6.1",
+    "title": "Algemeen"
+   },
    "DRG.Algemeen.Presentation": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 31,
+    "precision": "chapter",
+    "section": "6.1",
+    "title": "Algemeen"
    },
    "DRG.Algemeen.Referenties": {
     "doc": "profiel-9.3.0",
@@ -163,8 +176,11 @@
     "title": "Versie-attribuut"
    },
    "DRG.ResourceFrame.Authority": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 55,
+    "precision": "chapter",
+    "section": "11.1",
+    "title": "ResourceFrame"
    },
    "DRG.ResourceFrame.Branding": {
     "doc": "veh-9.3.0",
@@ -181,12 +197,18 @@
     "title": "DataSource"
    },
    "DRG.ResourceFrame.OperationalContext.A": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 55,
+    "precision": "chapter",
+    "section": "11.1",
+    "title": "ResourceFrame"
    },
    "DRG.ResourceFrame.OperationalContext.B": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 55,
+    "precision": "chapter",
+    "section": "11.1",
+    "title": "ResourceFrame"
    },
    "DRG.ResourceFrame.Operator": {
     "doc": "veh-9.3.0",
@@ -196,36 +218,60 @@
     "title": "Operator"
    },
    "DRG.ResourceFrame.PassengerCapacity.A": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 55,
+    "precision": "chapter",
+    "section": "11.1",
+    "title": "ResourceFrame"
    },
    "DRG.ResourceFrame.PassengerCapacity.B": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 55,
+    "precision": "chapter",
+    "section": "11.1",
+    "title": "ResourceFrame"
    },
    "DRG.ResourceFrame.ResponsibilitySet": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 55,
+    "precision": "chapter",
+    "section": "11.1",
+    "title": "ResourceFrame"
    },
    "DRG.ResourceFrame.ServiceFacilitySet.A": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 55,
+    "precision": "chapter",
+    "section": "11.1",
+    "title": "ResourceFrame"
    },
    "DRG.ResourceFrame.ServiceFacilitySet.B": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 55,
+    "precision": "chapter",
+    "section": "11.1",
+    "title": "ResourceFrame"
    },
    "DRG.ResourceFrame.ServiceFacilitySet.C": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 55,
+    "precision": "chapter",
+    "section": "11.1",
+    "title": "ResourceFrame"
    },
    "DRG.ResourceFrame.ServiceFacilitySet.D": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 55,
+    "precision": "chapter",
+    "section": "11.1",
+    "title": "ResourceFrame"
    },
    "DRG.ResourceFrame.ServiceFacilitySet.Voorbeeldwaarde": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 55,
+    "precision": "chapter",
+    "section": "11.1",
+    "title": "ResourceFrame"
    },
    "DRG.ResourceFrame.TransportAdministrativeZone": {
     "doc": "veh-9.3.0",
@@ -235,12 +281,18 @@
     "title": "TransportAdministrativeZone"
    },
    "DRG.ResourceFrame.TypeOfFrameRef": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 55,
+    "precision": "chapter",
+    "section": "11.1",
+    "title": "ResourceFrame"
    },
    "DRG.ResourceFrame.TypeOfProductCategory": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 55,
+    "precision": "chapter",
+    "section": "11.1",
+    "title": "ResourceFrame"
    },
    "DRG.ResourceFrame.VehicleType": {
     "doc": "veh-9.3.0",
@@ -577,8 +629,11 @@
     "precision": "document"
    },
    "FLEX.Algemeen.Concessiegebonden-vervoer.A": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 31,
+    "precision": "chapter",
+    "section": "6.1",
+    "title": "Algemeen"
    },
    "FLEX.Algemeen.Elementidentificatie.A": {
     "doc": "profiel-9.3.0",
@@ -587,9 +642,19 @@
     "section": "5.1",
     "title": "Identifiers"
    },
+   "FLEX.Algemeen.LegeElementen": {
+    "doc": "profiel-9.3.0",
+    "page": 31,
+    "precision": "chapter",
+    "section": "6.1",
+    "title": "Algemeen"
+   },
    "FLEX.Algemeen.Presentation": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 31,
+    "precision": "chapter",
+    "section": "6.1",
+    "title": "Algemeen"
    },
    "FLEX.Algemeen.Referenties": {
     "doc": "profiel-9.3.0",
@@ -688,8 +753,11 @@
     "title": "Versie-attribuut"
    },
    "FLEX.ResourceFrame.Authority": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 55,
+    "precision": "chapter",
+    "section": "11.1",
+    "title": "ResourceFrame"
    },
    "FLEX.ResourceFrame.Branding": {
     "doc": "veh-9.3.0",
@@ -706,12 +774,18 @@
     "title": "DataSource"
    },
    "FLEX.ResourceFrame.OperationalContext.A": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 55,
+    "precision": "chapter",
+    "section": "11.1",
+    "title": "ResourceFrame"
    },
    "FLEX.ResourceFrame.OperationalContext.B": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 55,
+    "precision": "chapter",
+    "section": "11.1",
+    "title": "ResourceFrame"
    },
    "FLEX.ResourceFrame.Operator": {
     "doc": "veh-9.3.0",
@@ -721,36 +795,60 @@
     "title": "Operator"
    },
    "FLEX.ResourceFrame.PassengerCapacity.A": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 55,
+    "precision": "chapter",
+    "section": "11.1",
+    "title": "ResourceFrame"
    },
    "FLEX.ResourceFrame.PassengerCapacity.B": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 55,
+    "precision": "chapter",
+    "section": "11.1",
+    "title": "ResourceFrame"
    },
    "FLEX.ResourceFrame.ResponsibilitySet": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 55,
+    "precision": "chapter",
+    "section": "11.1",
+    "title": "ResourceFrame"
    },
    "FLEX.ResourceFrame.ServiceFacilitySet.A": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 55,
+    "precision": "chapter",
+    "section": "11.1",
+    "title": "ResourceFrame"
    },
    "FLEX.ResourceFrame.ServiceFacilitySet.B": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 55,
+    "precision": "chapter",
+    "section": "11.1",
+    "title": "ResourceFrame"
    },
    "FLEX.ResourceFrame.ServiceFacilitySet.C": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 55,
+    "precision": "chapter",
+    "section": "11.1",
+    "title": "ResourceFrame"
    },
    "FLEX.ResourceFrame.ServiceFacilitySet.D": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 55,
+    "precision": "chapter",
+    "section": "11.1",
+    "title": "ResourceFrame"
    },
    "FLEX.ResourceFrame.ServiceFacilitySet.Voorbeeldwaarde": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 55,
+    "precision": "chapter",
+    "section": "11.1",
+    "title": "ResourceFrame"
    },
    "FLEX.ResourceFrame.TransportAdministrativeZone": {
     "doc": "veh-9.3.0",
@@ -760,12 +858,18 @@
     "title": "TransportAdministrativeZone"
    },
    "FLEX.ResourceFrame.TypeOfFrameRef": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 55,
+    "precision": "chapter",
+    "section": "11.1",
+    "title": "ResourceFrame"
    },
    "FLEX.ResourceFrame.TypeOfProductCategory": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 55,
+    "precision": "chapter",
+    "section": "11.1",
+    "title": "ResourceFrame"
    },
    "FLEX.ResourceFrame.VehicleType": {
     "doc": "veh-9.3.0",
@@ -892,9 +996,19 @@
     "section": "5.1",
     "title": "Identifiers"
    },
+   "REF.Algemeen.LegeElementen": {
+    "doc": "profiel-9.3.0",
+    "page": 31,
+    "precision": "chapter",
+    "section": "6.1",
+    "title": "Algemeen"
+   },
    "REF.Algemeen.Presentation": {
-    "doc": "drg-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 31,
+    "precision": "chapter",
+    "section": "6.1",
+    "title": "Algemeen"
    },
    "REF.Algemeen.Referenties": {
     "doc": "profiel-9.3.0",
@@ -925,9 +1039,19 @@
     "section": "5.1",
     "title": "Identifiers"
    },
+   "VEH.Algemeen.LegeElementen": {
+    "doc": "profiel-9.3.0",
+    "page": 31,
+    "precision": "chapter",
+    "section": "6.1",
+    "title": "Algemeen"
+   },
    "VEH.Algemeen.Presentation": {
-    "doc": "elementen-9.3.0",
-    "precision": "document"
+    "doc": "profiel-9.3.0",
+    "page": 31,
+    "precision": "chapter",
+    "section": "6.1",
+    "title": "Algemeen"
    },
    "VEH.Algemeen.Referenties": {
     "doc": "profiel-9.3.0",
@@ -998,8 +1122,11 @@
     "title": "Versie-attribuut"
    },
    "VEH.ResourceFrame.Authority": {
-    "doc": "elementen-9.3.0",
-    "precision": "document"
+    "doc": "veh-9.3.0",
+    "page": 18,
+    "precision": "chapter",
+    "section": "4.2",
+    "title": "ResourceFrame"
    },
    "VEH.ResourceFrame.Branding": {
     "doc": "veh-9.3.0",
@@ -1023,36 +1150,60 @@
     "title": "Operator"
    },
    "VEH.ResourceFrame.PassengerCapacity.A": {
-    "doc": "elementen-9.3.0",
-    "precision": "document"
+    "doc": "veh-9.3.0",
+    "page": 18,
+    "precision": "chapter",
+    "section": "4.2",
+    "title": "ResourceFrame"
    },
    "VEH.ResourceFrame.PassengerCapacity.B": {
-    "doc": "elementen-9.3.0",
-    "precision": "document"
+    "doc": "veh-9.3.0",
+    "page": 18,
+    "precision": "chapter",
+    "section": "4.2",
+    "title": "ResourceFrame"
    },
    "VEH.ResourceFrame.ResponsibilitySet": {
-    "doc": "elementen-9.3.0",
-    "precision": "document"
+    "doc": "veh-9.3.0",
+    "page": 18,
+    "precision": "chapter",
+    "section": "4.2",
+    "title": "ResourceFrame"
    },
    "VEH.ResourceFrame.ServiceFacilitySet.A": {
-    "doc": "elementen-9.3.0",
-    "precision": "document"
+    "doc": "veh-9.3.0",
+    "page": 18,
+    "precision": "chapter",
+    "section": "4.2",
+    "title": "ResourceFrame"
    },
    "VEH.ResourceFrame.ServiceFacilitySet.B": {
-    "doc": "elementen-9.3.0",
-    "precision": "document"
+    "doc": "veh-9.3.0",
+    "page": 18,
+    "precision": "chapter",
+    "section": "4.2",
+    "title": "ResourceFrame"
    },
    "VEH.ResourceFrame.ServiceFacilitySet.C": {
-    "doc": "elementen-9.3.0",
-    "precision": "document"
+    "doc": "veh-9.3.0",
+    "page": 18,
+    "precision": "chapter",
+    "section": "4.2",
+    "title": "ResourceFrame"
    },
    "VEH.ResourceFrame.ServiceFacilitySet.D": {
-    "doc": "elementen-9.3.0",
-    "precision": "document"
+    "doc": "veh-9.3.0",
+    "page": 18,
+    "precision": "chapter",
+    "section": "4.2",
+    "title": "ResourceFrame"
    },
    "VEH.ResourceFrame.ServiceFacilitySet.Voorbeeldwaarde": {
-    "doc": "elementen-9.3.0",
-    "precision": "document"
+    "doc": "veh-9.3.0",
+    "page": 18,
+    "precision": "chapter",
+    "section": "4.2",
+    "title": "ResourceFrame"
    },
    "VEH.ResourceFrame.TransportAdministrativeZone": {
     "doc": "veh-9.3.0",
@@ -1062,24 +1213,39 @@
     "title": "TransportAdministrativeZone"
    },
    "VEH.ResourceFrame.TypeOfFrameRef": {
-    "doc": "elementen-9.3.0",
-    "precision": "document"
+    "doc": "veh-9.3.0",
+    "page": 18,
+    "precision": "chapter",
+    "section": "4.2",
+    "title": "ResourceFrame"
    },
    "VEH.ResourceFrame.TypeOfProductCategory": {
-    "doc": "elementen-9.3.0",
-    "precision": "document"
+    "doc": "veh-9.3.0",
+    "page": 18,
+    "precision": "chapter",
+    "section": "4.2",
+    "title": "ResourceFrame"
    },
    "VEH.ResourceFrame.ValidBetween.A": {
-    "doc": "elementen-9.3.0",
-    "precision": "document"
+    "doc": "veh-9.3.0",
+    "page": 18,
+    "precision": "chapter",
+    "section": "4.2",
+    "title": "ResourceFrame"
    },
    "VEH.ResourceFrame.ValidBetween.B": {
-    "doc": "elementen-9.3.0",
-    "precision": "document"
+    "doc": "veh-9.3.0",
+    "page": 18,
+    "precision": "chapter",
+    "section": "4.2",
+    "title": "ResourceFrame"
    },
    "VEH.ResourceFrame.ValidBetween.C": {
-    "doc": "elementen-9.3.0",
-    "precision": "document"
+    "doc": "veh-9.3.0",
+    "page": 18,
+    "precision": "chapter",
+    "section": "4.2",
+    "title": "ResourceFrame"
    },
    "VEH.ResourceFrame.Vehicle": {
     "doc": "veh-9.3.0",
@@ -1117,6 +1283,13 @@
     "precision": "rule",
     "section": "11.1",
     "title": "Elementidentificatie"
+   },
+   "DRG.Algemeen.LegeElementen": {
+    "doc": "drg-9.4.0",
+    "page": 49,
+    "precision": "chapter",
+    "section": "11",
+    "title": "Algemeen"
    },
    "DRG.Algemeen.Presentation": {
     "doc": "drg-9.4.0",
@@ -1979,6 +2152,13 @@
     "section": "5.1",
     "title": "Elementidentificatie"
    },
+   "FLEX.Algemeen.LegeElementen": {
+    "doc": "flex-9.4.0",
+    "page": 23,
+    "precision": "chapter",
+    "section": "5",
+    "title": "Algemeen"
+   },
    "FLEX.Algemeen.Presentation": {
     "doc": "flex-9.4.0",
     "page": 24,
@@ -2455,6 +2635,13 @@
     "section": "11.1",
     "title": "Elementidentificatie"
    },
+   "REF.Algemeen.LegeElementen": {
+    "doc": "drg-9.4.0",
+    "page": 49,
+    "precision": "chapter",
+    "section": "11",
+    "title": "Algemeen"
+   },
    "REF.Algemeen.Presentation": {
     "doc": "drg-9.4.0",
     "page": 50,
@@ -2496,6 +2683,13 @@
     "precision": "rule",
     "section": "11.1",
     "title": "Elementidentificatie"
+   },
+   "VEH.Algemeen.LegeElementen": {
+    "doc": "veh-9.4.0",
+    "page": 31,
+    "precision": "chapter",
+    "section": "5",
+    "title": "Algemeen"
    },
    "VEH.Algemeen.Presentation": {
     "doc": "veh-9.4.0",
