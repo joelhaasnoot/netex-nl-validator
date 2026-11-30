@@ -123,7 +123,26 @@ def _is_dova(value: str | None) -> bool:
 
 @rule("Algemeen.Concessiegebonden-vervoer.A", "Concessiegebonden-vervoer", TIMETABLE)
 def concession_authority(ctx: FrameContext, report):
+    """A concession-bound Line must name its concessieverlener, by whichever element does it.
+
+    The spec says the Line "moet een AuthorityRef hebben die verwijst naar een Authority uit de
+    DOVA-lijsten" (§11.2), and its own example (§4.1) carries both that AuthorityRef and a
+    ResponsibilityRoleAssignment whose ResponsibleOrganisationRef names the same authority with
+    nameOfRefClass="Authority". That attribute makes it a reference to an Authority, so a delivery
+    that names the authority only that way has said it -- WSF puts NL:DOVA:Authority:ZLD in its
+    financing role and nowhere else. What this rule is really after is a concession-bound line
+    whose concessieverlener cannot be found at all.
+    """
     rsets = ctx.ids("ResponsibilitySet")
+
+    def dova_authority_refs(element) -> list[str]:
+        return [r.get("ref") for r in element.iterfind(
+            f"{N}roles/{N}ResponsibilityRoleAssignment/{N}ResponsibleOrganisationRef")
+            if _is_dova(r.get("ref")) and ":Authority:" in (r.get("ref") or "")]
+
+    # Named anywhere in the delivery's responsibility sets, e.g. under the financing role.
+    elsewhere = sorted({ref for rs in rsets.values() for ref in dova_authority_refs(rs)})
+
     for line in ctx.all("Line") + ctx.all("FlexibleLine"):
         rs_ref = line.get("responsibilitySetRef")
         if not rs_ref:
@@ -138,9 +157,15 @@ def concession_authority(ctx: FrameContext, report):
         if not concession:
             continue
         auth = line.find(N + "AuthorityRef")
-        if auth is None or not _is_dova(auth.get("ref")):
-            report(line, f"Line {line.get('id')} is concessiegebonden (responsibilitySetRef {rs_ref}) maar heeft "
-                         f"geen AuthorityRef naar een Authority uit de DOVA-lijsten")
+        if auth is not None and _is_dova(auth.get("ref")):
+            continue
+        if rs is not None and dova_authority_refs(rs):
+            continue
+        if elsewhere:
+            continue
+        report(line, f"Line {line.get('id')} is concessiegebonden (responsibilitySetRef {rs_ref}) maar nergens "
+                     f"in de levering staat een Authority uit de DOVA-lijsten: niet als AuthorityRef op de Line "
+                     f"en niet als ResponsibleOrganisationRef in een ResponsibilitySet")
 
 
 _HEX6 = re.compile(r"^[0-9A-Fa-f]{6}$")

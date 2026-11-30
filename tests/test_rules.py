@@ -176,6 +176,7 @@ def test_poslist_needs_pairs():
 def test_references_resolve_against_central_lists():
     from netex_nl_validator import reference
     xml = VALID_DRG.replace('ref="NL:CHB:Quay:1002"', 'ref="NL:CHB:Quay:bestaat-niet"')
+    reference.set_reference_ids(frozenset())        # this test is about what loading changes
     assert "DRG.Algemeen.Referenties" not in rules_hit(run(xml))  # CHB list not loaded: cannot judge
     central = {"NL:CHB:Quay:1001", "NL:BISON:TypeOfService:Standaard", "NL:BISON:Codespace:TST"} | {
         f"NL:BISON:TypeOfFrame:NL_TT_{k}" for k in ("BASELINE", "RESOURCE", "SERVICE", "TIMETABLE", "CALENDAR")}
@@ -662,3 +663,33 @@ def test_validity_is_judged_as_of_publication(tmp_path):
     os.utime(f, (later.timestamp(), later.timestamp()))
     (report,) = validate_path(str(f), Options(xsd="none", rules=True))
     assert [r for r in report.results if "ValidBetween.A" in r], report.results
+
+
+def test_concession_authority_accepts_either_spelling():
+    """The concessieverlener may be named as AuthorityRef or as ResponsibleOrganisationRef.
+
+    nameOfRefClass="Authority" makes the latter a reference to an Authority, so a delivery that
+    names it only there has still named it -- as four of the corpus's publishers do.
+    """
+    rs = ('<responsibilitySets><ResponsibilitySet id="NL:TST:ResponsibilitySet:Concessie" version="1">'
+          '<roles><ResponsibilityRoleAssignment id="NL:TST:ResponsibilityRoleAssignment:C" version="1">'
+          '<ResponsibleAreaRef nameOfRefClass="TransportAdministrativeZone" version="any"'
+          ' ref="NL:DOVA:TransportAdministrativeZone:X"/>'
+          '</ResponsibilityRoleAssignment></roles></ResponsibilitySet>{extra}</responsibilitySets>')
+    financier = ('<ResponsibilitySet id="NL:TST:ResponsibilitySet:Financier" version="1"><roles>'
+                 '<ResponsibilityRoleAssignment id="NL:TST:ResponsibilityRoleAssignment:F" version="1">'
+                 '<TypeOfResponsibilityRoleRef version="any" ref="NL:BISON:TypeOfResponsibilityRole:financing"/>'
+                 '<ResponsibleOrganisationRef nameOfRefClass="Authority" version="any"'
+                 ' ref="NL:DOVA:Authority:ZLD"/>'
+                 '</ResponsibilityRoleAssignment></roles></ResponsibilitySet>')
+    base = VALID_DRG.replace('<Line id="NL:TST:Line:1" version="1"',
+                             '<Line id="NL:TST:Line:1" version="1" '
+                             'responsibilitySetRef="NL:TST:ResponsibilitySet:Concessie"')
+    assert base != VALID_DRG, "fixture Line not found"
+    base = base.replace("<lines>", rs + "<lines>", 1)
+
+    rule = "DRG.Algemeen.Concessiegebonden-vervoer.A"
+    # Concession-bound and the authority named nowhere: that is the finding.
+    assert rule in rules_hit(run(base.format(extra="")))
+    # Named in the financing role instead of on the Line: accepted.
+    assert rule not in rules_hit(run(base.format(extra=financier)))
