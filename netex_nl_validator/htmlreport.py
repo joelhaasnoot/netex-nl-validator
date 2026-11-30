@@ -22,6 +22,9 @@ from pathlib import Path
 from . import specindex
 from .loader import data_owner
 
+# What the E and W badges stand for, shown on hover.
+SEVERITY = {"error": "Error", "warning": "Waarschuwing"}
+
 NDOV_BASE = "https://data.ndovloket.nl/netex/"
 
 # Deductions from a perfect 10. Each is capped so one bad dimension cannot hide the others, and
@@ -407,6 +410,7 @@ td.file { overflow-wrap: anywhere; }
 /* Severity is never colour alone: each count carries its letter, in a filled badge for an error
    and an outlined one for a warning, so the two differ in shape as well as in hue. */
 .sev { font-family: var(--mono); font-size: .7rem; font-weight: 600; white-space: nowrap; }
+.sev[title] { cursor: help; }
 .sev b { display: inline-block; min-width: 1.1em; margin-right: .25em; padding: 0 .18em;
          border-radius: 3px; text-align: center; font-weight: 700; }
 .sev.error { color: var(--crit); }
@@ -675,7 +679,7 @@ def render_index(corpus: Corpus, stylesheet: str = "style.css") -> str:
     # documented one; a document's own page links to the version that document declares.
     newest = max(specindex.versions(), default=None)
     rule_rows = "".join(
-        f'<tr><td class="n"><span class="sev {_e(sev)}">'
+        f'<tr><td class="n"><span class="sev {_e(sev)}" title="{_e(SEVERITY[sev])}">'
         f'<b>{"E" if sev == "error" else "W"}</b></span></td>'
         f'<td class="rule">{_rule_cell(rule, newest)}</td>'
         f'<td class="meta">{_e(_layer(rule))}</td>'
@@ -792,7 +796,8 @@ def render_document(doc: Document, stylesheet: str = "../style.css", index: str 
                  f'gepubliceerd {_e(_nl(pub))}{late}</p>'
                  f'<table class="lane-only"><tr>{lane}</tr></table>')
     rows = "".join(
-        f'<tr><td class="n"><span class="sev {_e(r["severity"])}">'
+        f'<tr><td class="n"><span class="sev {_e(r["severity"])}" '
+        f'title="{_e(SEVERITY[r["severity"]])}">'
         f'<b>{"E" if r["severity"] == "error" else "W"}</b>{_num(r["count"])}×</span></td>'
         f'<td class="rule">{_rule_cell(r["rule"], declared)}'
         + (f' <span class="chip">{_e(r["title"])}</span>' if r.get("title") else "")
