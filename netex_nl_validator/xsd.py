@@ -22,6 +22,7 @@ from lxml import etree
 
 from .context import parse_profile_version
 from .model import ERROR, WARNING, Collector
+from .reference import reference_ids
 
 SCHEMA_DIR = Path(__file__).parent / "schemas"
 
@@ -55,6 +56,14 @@ _VERSION_BOUND = (
 )
 VERSION_RULE = "XSD: versie-gebonden constraint uit een nieuwer profielschema"
 
+# With --xsd-kind constraints the schema checks its own xsd:key/keyref, which can only see objects
+# present in the same document. The profile allows a delivery to leave centrally maintained objects
+# out (§12.1), so a reference to a CHB quay or a BISON codespace fails the keyref while being
+# perfectly correct. Those are resolved against the central reference data instead, exactly as
+# Algemeen.Referenties does, and only what stays unresolved is reported.
+_KEYREF = re.compile(r"No match found for key-sequence \[([^\]]*)\] of keyref")
+_FIRST_KEY = re.compile(r"'([^']*)'")
+
 
 def profile_bundle_for(profile_version: tuple[int, ...] | None) -> str:
     """Profile schema bundle for the version a delivery declares."""
@@ -85,11 +94,16 @@ def _report(schema: etree.XMLSchema, doc: etree._ElementTree, out: Collector, la
             collapse_version_bound: bool = False) -> None:
     if schema.validate(doc):
         return
+    known = reference_ids()
     for err in schema.error_log:
         msg = _NS_RE.sub("", err.message)
         if collapse_version_bound and any(rx.search(msg) for rx in _VERSION_BOUND):
             out.add(VERSION_RULE, WARNING, label, msg, line=err.line)
             continue
+        if known and (m := _KEYREF.search(msg)):
+            key = _FIRST_KEY.search(m.group(1))
+            if key is not None and key.group(1) in known:
+                continue        # central object, legitimately not carried in this document
         key = msg
         for rx, repl in _NORMALISE:
             key = rx.sub(repl, key)
