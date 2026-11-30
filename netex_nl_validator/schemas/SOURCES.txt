@@ -10,9 +10,6 @@ netex/2.0/        Official CEN NeTEx schema, tag v2.0.0 of github.com/Transmodel
                   1.1 rejects both. Validate against 1.1 and every delivery shows thousands of
                   deviations that say nothing about the data.
 
-profile/9.3.0/    NL profile XSD, tag v9.3.0 of github.com/BISONNL/NeTEx-NL.
-profile/9.4.0/    NL profile XSD, from specs/netex-nl-v9.4.0-errata.zip.
-                  The profile schemas are a restriction of NeTEx and are not used by default:
-                  the profile's own restrictions are checked by the profile rules instead.
-                  They remain available through --xsd profile/both, which also shows where the
-                  profile XSD is not actually a subset of NeTEx.
+The NL profile XSD is no longer bundled. BISON publishes it as DEPRECATED and states the
+profile's own restrictions as schematron rules instead; those are what rules/ implements, so a
+delivery is checked against the standard schema plus those rules.

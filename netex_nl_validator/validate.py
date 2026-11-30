@@ -12,7 +12,7 @@ from lxml import etree
 from . import xsd
 from . import xsd as xsd_module
 from .context import (DRG, FLEX, N, REF, VEH, DocIndex, FrameContext, element_fingerprint, frame_kind,
-                      parse_date, parse_profile_version, text, type_of_frame)
+                      parse_date, text, type_of_frame)
 from .loader import iter_documents, published_at
 from .model import ERROR, Collector, FileReport
 from .reference import reference_codespaces, reference_ids
@@ -22,7 +22,7 @@ from .rules import run_rules
 @dataclass
 class Options:
     published: date | None = None       # publication date of the file being validated
-    xsd: str = "netex"                  # which schema layer(s): netex | profile | both | none
+    xsd: str = "netex"                  # the CEN NeTEx schema, or "none"
     xsd_kind: str = "constraints"       # "plain" structure only, or "constraints" (key/keyref too)
     netex_version: str = xsd_module.DEFAULT_NETEX
     netex_xsd: str | None = None        # path to an external NeTEx schema, overriding netex_version
@@ -31,7 +31,6 @@ class Options:
     skip: set[str] = field(default_factory=set)
     max_samples: int = 5
     low_memory: bool = False   # trades exact line numbers for a smaller tree (see loader.make_parser)
-    profile_version: str | None = None  # force a profile schema bundle; None uses the declared one
     collect_ids: bool = False           # gather id fingerprints for the cross-file uniqueness check
 
 
@@ -62,20 +61,15 @@ def validate_document(doc: etree._ElementTree, report: FileReport, opts: Options
     if opts.collect_ids:
         report.ids = {el.get("id"): element_fingerprint(el) for el in root.iter() if el.get("id")}
     frames = _top_frames(root)
-    # The declared profile version decides which version-bound schema constraints apply.
     for frame in frames:
         tof = frame.find(N + "TypeOfFrameRef")
         version = tof.get("version") if tof is not None else None
         if version and version not in report.declared_versions:
             report.declared_versions.append(version)
-    document_version = parse_profile_version(report.declared_versions[0] if report.declared_versions else None)
     if opts.xsd != "none" and not ({"XSD"} & opts.skip):
-        if opts.xsd in ("netex", "both"):
+        if opts.xsd == "netex":
             report.schemas.append(xsd.validate_netex(doc, opts.xsd_kind, out, opts.netex_version,
                                                      opts.netex_xsd))
-        if opts.xsd in ("profile", "both"):
-            report.schemas.append(xsd.validate_profile(doc, opts.xsd_kind, out, document_version,
-                                                       opts.profile_version))
     _record_validity(frames, report)
     index = DocIndex(root, reference_ids(), reference_codespaces())
     for frame in frames:

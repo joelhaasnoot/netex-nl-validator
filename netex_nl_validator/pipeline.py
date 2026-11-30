@@ -1,18 +1,16 @@
 """The nightly run: refresh the mirror, validate it, publish an HTML report.
 
-Two validation passes, because the two schemas cost very different amounts of time:
+One pass over each document: the official CEN NeTEx schema, including its key/keyref constraints,
+plus every profile rule. `--netex-max-mb` can bound the schema by document size; it defaults to no
+bound, because a conforming delivery validates quickly. A delivery that breaks the schema is slow,
+since libxml2 backtracks through its content models on every error, so a corpus in a bad state is
+where the bound earns its keep.
 
-1. every document against the NL profile schema for the version it declares, and all profile
-   rules. The cross-file id check is off: it compares objects by fingerprint, which tells a real
-   clash from the same object delivered for two partitions only approximately, so it is run by
-   hand (`--global-ids`) rather than published;
-2. the production documents against the official CEN NeTEx schema. `--netex-max-mb` can bound
-   this by document size; it defaults to no bound, because a conforming delivery validates
-   quickly (the 613 MB national export takes under half a minute). A delivery that breaks the
-   standard schema is slow to validate, since libxml2 backtracks through its content models on
-   every error, so a corpus in a bad state is where the bound earns its keep.
+The cross-file id check is off: it compares objects by fingerprint, which tells a real clash from
+the same object delivered for two partitions only approximately, so it is run by hand
+(`--global-ids`) rather than published.
 
-The reports are merged into one site per run, under a dated folder with `latest` pointing at it.
+The report is written under a dated folder with `latest` pointing at it.
 """
 
 from __future__ import annotations
@@ -31,11 +29,6 @@ from . import htmlreport
 from .cli import main as validate
 from .reference import REFERENCE_DIR
 
-# Rules whose verdict depends on the reference data, so the pass that loads it wins.
-REFERENCE_RULES = tuple(f"{p}.Algemeen.Referenties" for p in ("DRG", "FLEX", "VEH", "REF"))
-# NDOV's test folder holds dozens of historical copies of the national export. They are validated
-# in pass 1, but spending the slow NeTEx schema on them again buys nothing.
-ARCHIVE_EXCLUDED = r"^(?!.*/test/arr/)"
 
 
 def _env(name: str, default: str) -> str:
@@ -49,8 +42,7 @@ def run(data_dir: Path, out_dir: Path, *, jobs: int | None, netex_max_mb: float 
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     run_dir = out_dir / stamp
     run_dir.mkdir(parents=True, exist_ok=True)
-    profile_json = run_dir / "profile.json"
-    netex_json = run_dir / "netex.json"
+    findings_json = run_dir / "findings.json"
     common = ["--quiet"] if quiet else []
     # A nightly health check is about what operators publish now: NDOV's test folder holds dozens
     # of historical copies of the national export, and a 2018 conversion says nothing about today.
@@ -64,20 +56,14 @@ def run(data_dir: Path, out_dir: Path, *, jobs: int | None, netex_max_mb: float 
         reference = fetch_module.mirror_reference(data_dir.parent / REFERENCE_DIR, quiet=True)
         _log("fetched", f"{len(mirrored)} documents, {len(reference)} reference files")
 
-    _log("pass 1", "profile schema + profile rules, all documents")
-    validate([str(data_dir), *common, "--xsd", "profile", "--samples", "3",
-              "--json", str(profile_json), "--summary-only", "-o", str(run_dir / "summary.txt")])
-
     bound = ["--max-size", str(netex_max_mb)] if netex_max_mb else []
-    _log("pass 2", "official NeTEx schema, production documents"
-         + (f" up to {netex_max_mb:g} MB" if netex_max_mb else ""))
-    validate([str(data_dir), *common, "--xsd", "netex", "--no-rules", "--no-global-ids", *bound,
-              "--include", ARCHIVE_EXCLUDED,
-              "--json", str(netex_json), "--summary-only", "-o", os.devnull])
+    _log("validating", "CEN NeTEx schema + profile rules, all documents"
+         + (f", schema up to {netex_max_mb:g} MB" if netex_max_mb else ""))
+    validate([str(data_dir), *common, "--xsd", "netex", "--samples", "3", *bound,
+              "--json", str(findings_json), "--summary-only", "-o", str(run_dir / "summary.txt")])
 
-    payloads = [json.loads(p.read_text(encoding="utf-8")) for p in (profile_json, netex_json)
-                if p.exists()]
-    htmlreport.write_site_from_payloads(payloads, run_dir / "site", supersede=REFERENCE_RULES)
+    payloads = [json.loads(findings_json.read_text(encoding="utf-8"))] if findings_json.exists() else []
+    htmlreport.write_site_from_payloads(payloads, run_dir / "site")
     _link_latest(out_dir, stamp)
     _prune(out_dir, keep)
     _log("done", f"{run_dir / 'site' / 'index.html'} in {(time.perf_counter() - started) / 60:.0f} min")

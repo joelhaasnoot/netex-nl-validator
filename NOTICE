@@ -7,14 +7,6 @@ CEN NeTEx XML schemas — GPL-3.0
     They are included unmodified so that validation works offline and reproducibly. Their
     licence applies to those files, not to this repository's own code.
 
-NeTEx-NL profile schemas — Platform BISON (DOVA)
-    netex_nl_validator/schemas/profile/9.3.0/   github.com/BISONNL/NeTEx-NL, tag v9.3.0
-    netex_nl_validator/schemas/profile/9.4.0/   netex-nl-v9.4.0-errata.zip
-    Published by Platform BISON under Samenwerkingsverband DOVA for implementers of the Dutch
-    NeTEx profile. BISON states no licence on these files; they are included unmodified, with
-    attribution, for interoperability. Ask BISON (bison.dova.nu) if you need redistribution
-    rights of your own.
-
 NeTEx-NL specifications — CC BY-ND 3.0 NL
     specs/*.pdf, specs/*.zip  (9.4.0.2/9.4.0.3 and 9.3.0, from bison.dova.nu)
     Copyright Platform BISON under Samenwerkingsverband DOVA, published under the Creative

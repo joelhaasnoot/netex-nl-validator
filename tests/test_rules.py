@@ -197,37 +197,25 @@ def test_rule_filters():
 
 def test_xsd_errors_are_aggregated():
     # One bucket per distinct schema complaint, with a count -- not one entry per element.
-    report = run(VALID_DRG.replace("<Monitored>true</Monitored>", "<Monitored>soms</Monitored>"), xsd="profile")
+    report = run(VALID_DRG.replace("<Monitored>true</Monitored>", "<Monitored>soms</Monitored>"), xsd="netex")
     boolean = [r for r in report.results.values() if "boolean" in r.rule_id]
     assert len(boolean) == 1 and boolean[0].count == 1
-    assert boolean[0].rule_id.startswith("profiel 9.4.0:")   # the layer is part of the bucket name
+    assert boolean[0].rule_id.startswith("NeTEx 2.0:")       # the layer is part of the bucket name
 
 
-def test_delivery_is_validated_against_its_own_schema_version():
+def test_an_older_delivery_is_checked_by_the_rules_not_by_an_older_schema():
+    """There is one schema, and the version-dependent judgements live in the rules.
+
+    BISON publishes the NL profile XSD as DEPRECATED and states the profile's restrictions as
+    schematron rules, so a 9.3.0 delivery is validated against CEN NeTEx 2.0 like any other, and
+    what differs by version -- RD coordinates, above all -- is decided by the rules.
+    """
     rd93 = _rd(VALID_DRG).replace('version="9.4.0"', 'version="9.3.0"')
-    report = run(rd93, xsd="profile")
-    # 9.3.0 is an RD-based profile, and its own schema says so: nothing to report but the version.
-    assert report.schemas == ["profiel 9.3.0"]
+    report = run(rd93, xsd="netex")
+    assert report.schemas == ["NeTEx 2.0"]
     assert not report.errors, {k: v.count for k, v in report.results.items() if v.severity == "error"}
+    # RD is correct for 9.3.0, so the only thing to say is which profile version it is on.
     assert rules_hit(report) == {"DRG.Levering.Profielversie"}
-
-
-def test_schema_version_can_be_forced():
-    from netex_nl_validator.xsd import VERSION_RULE
-    rd93 = _rd(VALID_DRG).replace('version="9.4.0"', 'version="9.3.0"')
-    # Asking what 9.4.0 makes of a 9.3.0 delivery: the fixed version/CRS values cannot match, and
-    # those are collapsed into one warning instead of an error per element.
-    report = run(rd93, xsd="profile", profile_version="9.4.0")
-    assert report.schemas == ["profiel 9.4.0"]
-    assert VERSION_RULE in report.results
-    bucket = report.results[VERSION_RULE]
-    assert bucket.severity == "warning" and bucket.count >= 6   # 5 frames + DefaultLocationSystem
-
-
-def test_older_profile_falls_back_to_the_oldest_bundle():
-    report = run(_rd(VALID_DRG).replace('version="9.4.0"', 'version="9.2.4"'), xsd="profile")
-    assert report.schemas == ["profiel 9.3.0"]
-    assert report.declared_versions == ["9.2.4"]
 
 
 def test_netex_layer_accepts_a_conforming_delivery():
@@ -242,12 +230,6 @@ def test_netex_layer_still_catches_real_breakage():
     broken = VALID_DRG.replace("<ScheduledStopPointRef", "<NotAnElement/><ScheduledStopPointRef", 1)
     report = run(broken, xsd="netex")
     assert any(k.startswith("NeTEx 2.0") for k in report.results), sorted(report.results)
-
-
-def test_both_layers_are_reported_separately():
-    report = run(VALID_DRG, xsd="both")
-    assert report.schemas == ["NeTEx 2.0", "profiel 9.4.0"]
-    assert not report.errors   # the fixture satisfies the standard and the profile alike
 
 
 def test_reads_gzip_and_zip(tmp_path):
@@ -445,8 +427,8 @@ def test_nightly_pipeline_writes_a_site(tmp_path):
 
     run_dir = pipeline.run(tmp_path / "data", out, jobs=1, netex_max_mb=10, fetch=False, quiet=True)
 
-    # Both passes leave their payload, and the merged site is what the report links point at.
-    assert (run_dir / "profile.json").exists() and (run_dir / "netex.json").exists()
+    # One pass leaves its payload, and the site built from it is what the report links point at.
+    assert (run_dir / "findings.json").exists()
     index = (run_dir / "site" / "index.html").read_text(encoding="utf-8")
     assert "NeTEx-NL datakwaliteit" in index and "TST" in index
     pages = list((run_dir / "site" / "d").glob("*.html"))

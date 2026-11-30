@@ -10,12 +10,13 @@ of the BISON specification that states it, for the profile version that delivery
 
 It validates in two layers:
 
-1. **XML Schema**: by default the **official CEN NeTEx schema, version 2.0**, because the NL
-   profile is a subset of it. Deliveries declare `PublicationDelivery/@version="ntx:1.1"` and the
-   profile XSD fixes that value, but they follow 2.0 — `privateCodes` and `FuelType` exist only
-   from 2.0 on, and validating against 1.1 reports thousands of deviations per file that say
-   nothing about the data. The NL profile XSDs (9.3.0 and 9.4.0) are bundled too, selectable with
-   `--xsd profile` / `--xsd both`. See `netex_nl_validator/schemas/SOURCES.txt`.
+1. **XML Schema**: the **official CEN NeTEx schema, version 2.0**, structure and its own
+   key/keyref constraints (`--xsd-kind constraints`, the default). Deliveries declare
+   `PublicationDelivery/@version="ntx:1.1"` but follow 2.0 — `privateCodes` and `FuelType` exist
+   only from 2.0 on, and validating against 1.1 reports thousands of deviations per file that say
+   nothing about the data. The NL profile XSD is *not* used: BISON publishes it as DEPRECATED and
+   states the profile's restrictions as Schematron rules instead, which is layer 2. See
+   `netex_nl_validator/schemas/SOURCES.txt`.
 2. **Profile rules**: all 151 numbered `q <Profile>.<Frame>.<Element>.<Letter>` rule ids across the
    DRG, FLEX and VEH specs (many are shared between profiles), plus the "… is verplicht"
    cardinalities from the bundled Schematron. That comes to 131 check functions, implemented
@@ -45,11 +46,10 @@ Useful options:
 | `--latest` | validate only the newest file per operator/partition (158 NDOV files → 52) |
 | `-j N` | worker processes. The default is one per CPU, capped at 8 and at 2.5 GB of *available* memory per worker |
 | `--rule PREFIX` / `--skip PREFIX` | run only, or skip, rules by id prefix, e.g. `--rule DRG.TimetableFrame` or `--skip DRG.GML --skip XSD` |
-| `--xsd netex\|profile\|both\|none` | which schema to validate against (default `netex`, the official CEN schema) |
+| `--xsd netex\|none` | validate against the official CEN NeTEx schema (default), or skip the schema |
 | `--netex-version 2.0`, `--netex-xsd PATH` | bundled official schema, or an external one |
 | `--max-size MB` | skip documents larger than this (uncompressed) |
-| `--profile-version 9.3.0\|9.4.0` | force the NL profile schema bundle instead of the declared one |
-| `--xsd-kind plain\|constraints` | `plain` (default) checks structure; `constraints` adds the schema's key/keyref checks |
+| `--xsd-kind plain\|constraints` | `constraints` (default) adds the schema's key/keyref checks, resolved against the central lists; `plain` checks structure only |
 | `--reference PATH` / `--no-reference` | central lists used to resolve references (default: `enum/` and `epiap/` next to the data) |
 | `--format text\|json\|jsonl`, `-o`, `--json PATH` | output format and destination |
 | `--samples N` | example violations kept per rule (default 3) |
@@ -126,8 +126,8 @@ follow that declaration instead of assuming 9.4.0:
 * **The version itself** is reported once, by `Levering.Profielversie` (a warning), instead of once
   per frame. Each frame's `TypeOfFrameRef/@version` is then checked for *consistency* with the
   delivery, not for equality with 9.4.0.
-* **The profile schema** is picked per declared version when you ask for that layer. Where an older
-  delivery cannot satisfy a newer bundle's fixed values, those collapse into a single warning.
+* **The validity of a delivery** is judged as of its publication date, not today: a file that took
+  effect last November was correct when NDOV published it.
 
 Everything published on NDOV today declares 9.3.0.
 
@@ -150,9 +150,9 @@ and several are ambiguous. These are the choices made here:
 * **References** (`Algemeen.Referenties`, not a numbered spec rule). A schema's `xsd:keyref`
   constraints can only see objects present *in the same file*, while spec §12.1 makes bundling
   central data (BISON enumerations, DOVA lists, CHB quays) optional -- so under `--xsd-kind
-  constraints` every `TypeOfServiceRef`, `QuayRef` and so on becomes a false positive. The default
-  therefore checks structure only and resolves references in Python, against the document plus the
-  central lists NDOV publishes (`enum/`, `epiap/`). Refs into a central codespace whose list isn't
+  constraints` every `TypeOfServiceRef`, `QuayRef` and so on would be a false positive. Both the
+  schema's keyrefs and this rule therefore resolve against the document plus the central lists
+  NDOV publishes (`enum/`, `epiap/`); only what stays unresolved is reported. Refs into a central codespace whose list isn't
   loaded are skipped, and `External*Ref` is never resolved. `nameOfRefClass` must match the type of
   the referenced object.
 * **ForBoarding/ForAlighting** both default to `true`, as in NeTEx. The spec table (§16.14.3) gives
@@ -162,7 +162,7 @@ and several are ambiguous. These are the choices made here:
   stop" and "no board-only stop after the last alighting stop". A literal "strictly before" reading
   fails every pattern whose terminals allow both boarding and alighting.
 * **Elementidentificatie.A** (`NL:[Codespace]:[ObjectType]:[UniqueValue]` ids, numeric `version`) is
-  a *warning*: it is a long-standing convention rather than a hard rule, and no profile XSD
+  a *warning*: it is a long-standing convention rather than a hard rule, and no schema
   constrains the id format. `FrameDefaults.A` therefore accepts `BISON:Codespace:X` as well as
   `NL:BISON:Codespace:X`; the missing prefix is left to this one convention warning.
 * **ValidBetween.A** (FromDate must be in the future) is a *warning*. It depends on when you run the
@@ -242,7 +242,6 @@ netex_nl_validator/
   htmlreport.py     the report site: scores per data owner, one page per document
   rules/            profile rules, one module per frame group
   schemas/netex/    official CEN NeTEx schema (1.1, 1.2) -- the default XSD layer
-  schemas/profile/  NL profile XSD per profile version (9.3.0, 9.4.0)
 tools/spec_index.py builds specindex.json from the PDFs in specs/ (needs pdftotext)
 tests/              a conformant sample delivery + mutation tests that must trigger specific rules
 Dockerfile          nightly container (python:3.13-slim, no build toolchain needed)

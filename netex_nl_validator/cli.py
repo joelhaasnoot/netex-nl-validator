@@ -191,9 +191,8 @@ def main(argv: list[str] | None = None) -> int:
                     help=f"parallel worker processes (default: CPUs, capped at 8 and at "
                          f"{GB_PER_WORKER:g} GB of available memory per worker)")
     ap.add_argument("--xsd", choices=list(xsd.LAYERS), default="netex",
-                    help="which schema to validate against: 'netex' (default) the official CEN NeTEx "
-                         "schema that the NL profile is a subset of, 'profile' the NL profile XSD for the "
-                         "declared profile version, 'both', or 'none'")
+                    help="'netex' (default) validates against the official CEN NeTEx schema; 'none' "
+                         "skips schema validation and runs the profile rules only")
     ap.add_argument("--xsd-kind", choices=["plain", "constraints"], default="constraints",
                     help="'constraints' (default) checks structure plus the schema's own key/keyref "
                          "checks; references to centrally maintained objects are resolved against "
@@ -227,9 +226,6 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--json", type=Path, metavar="PATH", help="additionally write the full JSON report to PATH")
     ap.add_argument("--summary-only", action="store_true", help="text format: only print the cross-file summary")
     ap.add_argument("-q", "--quiet", action="store_true", help="no progress output on stderr")
-    ap.add_argument("--profile-version", choices=list(xsd.PROFILE_BUNDLES), metavar="VERSION",
-                    help=f"force the NL profile schema bundle ({' or '.join(xsd.PROFILE_BUNDLES)}) instead "
-                         f"of the version each delivery declares (with --xsd profile/both)")
     ap.add_argument("--low-memory", action="store_true",
                     help="drop indentation text nodes: ~1/3 less memory per document, but line numbers "
                          "beyond 65535 are reported as 65535 (libxml2 limitation)")
@@ -297,7 +293,7 @@ def main(argv: list[str] | None = None) -> int:
     reference.set_reference_ids(ref_ids)
 
     opts = Options(xsd=args.xsd, xsd_kind=args.xsd_kind, netex_version=args.netex_version,
-                   netex_xsd=args.netex_xsd, profile_version=args.profile_version,
+                   netex_xsd=args.netex_xsd,
                    rules=not args.no_rules,
                    only=set(args.rule), skip=set(args.skip), max_samples=max(args.samples, 1),
                    low_memory=args.low_memory)
