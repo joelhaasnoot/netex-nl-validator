@@ -101,17 +101,21 @@ def default_reference_paths(paths: list[Path]) -> list[Path]:
 
 CHB = "{http://bison.connekt.nl/tmi8/chb/msg}"
 
-# The status values the register uses. A quay is 'available', 'plan' (built, not in use yet),
-# 'outofuse' or 'expired'; a stop place is 'available', 'adapted' (in use, adapted facilities) or
-# 'expired'. Only the last two of each say a delivery should not be sending passengers there --
-# 'plan' is a quay that comes into use, which a delivery starting later may legitimately carry.
+# The status values the register uses. A quay is 'available', 'plan' (built or planned, not in use
+# yet), 'outofuse' or 'expired'; a stop place is 'available', 'adapted' (in use, adapted
+# facilities) or 'expired'. 'available' and 'adapted' are a stop in service and are not kept.
 WITHDRAWN = ("expired", "outofuse")
+# Not a defect by itself: a delivery that starts later may legitimately carry a quay that is not
+# in use yet. It is one when the delivery calls there before the day the register opens it, which
+# Algemeen.Haltestatus.C works out from the days the journeys run.
+PLANNED = "plan"
+TRACKED = (*WITHDRAWN, PLANNED)
 
 
 @dataclass(frozen=True, slots=True)
 class StopStatus:
     """What the CHB says about a quay or stop place it does not call available."""
-    status: str              # one of WITHDRAWN
+    status: str              # one of TRACKED
     changed: date | None     # mutationdate of the status record: when the register last touched it
     # validfrom of the status record: the date the status takes effect. The register writes the
     # whole record's validity here, which for a withdrawn stop is usually the day the stop itself
@@ -157,7 +161,7 @@ def chb_date(value: str | None) -> date | None:
     if not value:
         return None
     try:
-        stamp = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+        stamp = datetime.fromisoformat(value.strip())   # 'Z' included, from Python 3.11 on
     except ValueError:
         return parse_date(value)       # not a timestamp: read what can be read
     if stamp.tzinfo is None or AMSTERDAM is None:
@@ -190,8 +194,8 @@ def load_stop_status(paths: list[Path], quiet: bool = False) -> dict[str, StopSt
     what is actually wrong. The statuses live only in the TMI8 export, which `--fetch-reference`
     mirrors beside the data.
 
-    Only the withdrawn stops are kept, some 10 000 of 81 000: the rules report those and nothing
-    else, and the map is sent to every worker process.
+    Only the stops that are not in service are kept, some 13 000 of 81 000: the rules read those
+    and nothing else, and the map is sent to every worker process.
     """
     status: dict[str, StopStatus] = {}
     sources = [f for f in latest_per_delivery(discover(paths)) if _is_chb_export(f)]
@@ -202,7 +206,7 @@ def load_stop_status(paths: list[Path], quiet: bool = False) -> dict[str, StopSt
                 kind = el.tag[len(CHB):]
                 data = el.find(f"{CHB}{kind}statusdata")
                 value = data.findtext(f"{CHB}{kind}status") if data is not None else None
-                if value in WITHDRAWN:
+                if value in TRACKED:
                     entry = StopStatus(value, chb_date(data.findtext(CHB + "mutationdate")),
                                        chb_date(data.findtext(CHB + "validfrom")))
                     for i in _identifiers(el, kind):
@@ -214,9 +218,9 @@ def load_stop_status(paths: list[Path], quiet: bool = False) -> dict[str, StopSt
                     del parent[0]
     if not quiet:
         counts = ", ".join(f"{sum(1 for s in status.values() if s.status == v)} {v}"
-                           for v in WITHDRAWN)
-        print(f"[chb] {len(status)} withdrawn stop id(s) from {len(sources)} export(s): {counts}",
-              file=sys.stderr)
+                           for v in TRACKED)
+        print(f"[chb] {len(status)} stop id(s) not in service from {len(sources)} export(s): "
+              f"{counts}", file=sys.stderr)
     return status
 
 
