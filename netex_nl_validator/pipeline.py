@@ -31,12 +31,21 @@ from .reference import REFERENCE_DIR
 
 
 
+# Examples kept per rule per file. The counts are complete whatever this is; this bounds the
+# *locations* a reader gets, which is what a finding class's page lists. Three is enough to see
+# what a finding looks like and too few to work from: fifty is a morning's worth of fixes for the
+# worst class in the worst file, and still keeps findings.json in the tens of megabytes and the
+# biggest class page well under a megabyte. Raise it with SAMPLES where that is not enough.
+SAMPLES = 50
+
+
 def _env(name: str, default: str) -> str:
     return os.environ.get(name, default)
 
 
 def run(data_dir: Path, out_dir: Path, *, jobs: int | None, netex_max_mb: float | None,
-        fetch: bool = True, keep: int = 14, quiet: bool = False, since: str = "365d") -> Path:
+        fetch: bool = True, keep: int = 14, quiet: bool = False, since: str = "365d",
+        samples: int = SAMPLES) -> Path:
     """Do one nightly run. Returns the folder holding this run's report."""
     started = time.perf_counter()
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d")
@@ -63,7 +72,7 @@ def run(data_dir: Path, out_dir: Path, *, jobs: int | None, netex_max_mb: float 
     _log("validating", "CEN NeTEx schema + profile rules, all documents"
          + (f" (schema only up to {netex_max_mb:g} MB; larger ones still get every rule)"
             if netex_max_mb else ""))
-    validate([str(data_dir), *common, "--xsd", "netex", "--samples", "3", *bound,
+    validate([str(data_dir), *common, "--xsd", "netex", "--samples", str(samples), *bound,
               "--json", str(findings_json), "--summary-only", "-o", str(run_dir / "summary.txt")])
 
     payloads = [json.loads(findings_json.read_text(encoding="utf-8"))] if findings_json.exists() else []
@@ -114,12 +123,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-fetch", action="store_true", help="validate the mirror as it is")
     ap.add_argument("--keep", type=int, default=int(_env("KEEP_RUNS", "14")),
                     help="how many dated runs to keep (default 14)")
+    ap.add_argument("--samples", type=int, default=int(_env("SAMPLES", str(SAMPLES))),
+                    help=f"example findings kept per rule per file, listed per finding class in "
+                         f"the report (default {SAMPLES}, or $SAMPLES)")
     ap.add_argument("--quiet", action="store_true")
     args = ap.parse_args(argv)
 
     try:
         run(args.data_dir, args.out_dir, jobs=args.jobs, netex_max_mb=args.netex_max_mb,
-            fetch=not args.no_fetch, keep=args.keep, quiet=args.quiet, since=args.since)
+            fetch=not args.no_fetch, keep=args.keep, quiet=args.quiet, since=args.since,
+            samples=args.samples)
     except Exception as e:  # noqa: BLE001 - a nightly job reports its failure and exits non-zero
         _log("failed", f"{type(e).__name__}: {e}")
         return 1

@@ -10,6 +10,7 @@ services:
       RUN_ON_START: "0"        # 1 to also validate right after starting the container
       # NETEX_MAX_MB: "60"     # skip the schema (not the rules) above this size; unset means no bound
       KEEP_RUNS: "14"
+      # SAMPLES: "50"          # example findings kept per rule per file, listed per finding class
       # JOBS: "4"              # default: from CPU count and available memory
     volumes:
       - netex-data:/data               # the NDOV mirror, ~1 GB compressed, reused each night
