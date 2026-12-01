@@ -136,6 +136,13 @@ WGS84_FROM = (9, 4)   # first profile version that requires WGS-84
 # Area of use of EPSG:28992, rounded outwards (epsg.io: x 482..306602, y 284183..637050).
 RD_BOUNDS = (0.0, 310000.0, 280000.0, 640000.0)
 
+# How far outside the Netherlands a WGS-84 coordinate may plausibly lie. Dutch operators serve
+# stops across the border -- Aachen, Liège, Antwerp, Leer -- so the box is the country plus a slab
+# of Belgium and Germany, which still catches what goes wrong in practice: a swapped lat/lon pair
+# (4.9 52.3 falls off Somalia), a dropped digit (5.23 for 52.3) and 0 0. RD deliveries need no such
+# box: their area of use above is the Netherlands by construction.
+NL_BOUNDS = (50.0, 54.0, 2.5, 8.0)   # lat min, lat max, lon min, lon max
+
 
 def normalise_crs(value: str | None) -> str:
     """'urn:ogc:def:crs:EPSG::28992' / 'epsg:28992' -> 'EPSG:28992'; '' when absent."""
@@ -182,6 +189,18 @@ class Geo:
             x0, x1, y0, y1 = RD_BOUNDS
             return x0 <= point[0] <= x1 and y0 <= point[1] <= y1
         return True   # unknown projection: no range to check against
+
+    def in_netherlands(self, point: tuple[float, float]) -> bool:
+        """Is this point in the Netherlands, or near enough across the border to be a real stop?
+
+        Only asked of geographic coordinates; a projected delivery is bounded by its area of use
+        in valid() already. See NL_BOUNDS for how wide "near enough" is.
+        """
+        if not self.geographic:
+            return True
+        lat0, lat1, lon0, lon1 = NL_BOUNDS
+        lat, lon = point
+        return lat0 <= lat <= lat1 and lon0 <= lon <= lon1
 
     def dist(self, a: tuple[float, float], b: tuple[float, float]) -> float:
         if self.geographic:

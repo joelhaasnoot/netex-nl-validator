@@ -58,6 +58,13 @@
     "section": "6.1",
     "title": "Algemeen"
    },
+   "DRG.Algemeen.Coordinaten": {
+    "doc": "profiel-9.3.0",
+    "page": 24,
+    "precision": "section",
+    "section": "4.6",
+    "title": "Coördinaten"
+   },
    "DRG.Algemeen.Elementidentificatie.A": {
     "doc": "profiel-9.3.0",
     "page": 27,
@@ -635,6 +642,13 @@
     "section": "6.1",
     "title": "Algemeen"
    },
+   "FLEX.Algemeen.Coordinaten": {
+    "doc": "profiel-9.3.0",
+    "page": 24,
+    "precision": "section",
+    "section": "4.6",
+    "title": "Coördinaten"
+   },
    "FLEX.Algemeen.Elementidentificatie.A": {
     "doc": "profiel-9.3.0",
     "page": 27,
@@ -989,6 +1003,13 @@
     "doc": "drg-9.3.0",
     "precision": "document"
    },
+   "REF.Algemeen.Coordinaten": {
+    "doc": "profiel-9.3.0",
+    "page": 24,
+    "precision": "section",
+    "section": "4.6",
+    "title": "Coördinaten"
+   },
    "REF.Algemeen.Elementidentificatie.A": {
     "doc": "profiel-9.3.0",
     "page": 27,
@@ -1031,6 +1052,13 @@
    "REF.GML.posList.A": {
     "doc": "drg-9.3.0",
     "precision": "document"
+   },
+   "VEH.Algemeen.Coordinaten": {
+    "doc": "profiel-9.3.0",
+    "page": 24,
+    "precision": "section",
+    "section": "4.6",
+    "title": "Coördinaten"
    },
    "VEH.Algemeen.Elementidentificatie.A": {
     "doc": "profiel-9.3.0",
@@ -1276,6 +1304,13 @@
     "precision": "rule",
     "section": "11.2",
     "title": "Concessiegebonden-vervoer"
+   },
+   "DRG.Algemeen.Coordinaten": {
+    "doc": "profiel-9.4.0",
+    "page": 22,
+    "precision": "section",
+    "section": "4.6",
+    "title": "Coördinaten"
    },
    "DRG.Algemeen.Elementidentificatie.A": {
     "doc": "drg-9.4.0",
@@ -2145,6 +2180,13 @@
     "section": "5.2",
     "title": "Concessiegebonden-vervoer"
    },
+   "FLEX.Algemeen.Coordinaten": {
+    "doc": "profiel-9.4.0",
+    "page": 22,
+    "precision": "section",
+    "section": "4.6",
+    "title": "Coördinaten"
+   },
    "FLEX.Algemeen.Elementidentificatie.A": {
     "doc": "flex-9.4.0",
     "page": 23,
@@ -2628,6 +2670,13 @@
     "section": "12.1",
     "title": "TypeOfFrameRef NL_TT_TIMETABLE"
    },
+   "REF.Algemeen.Coordinaten": {
+    "doc": "profiel-9.4.0",
+    "page": 22,
+    "precision": "section",
+    "section": "4.6",
+    "title": "Coördinaten"
+   },
    "REF.Algemeen.Elementidentificatie.A": {
     "doc": "drg-9.4.0",
     "page": 49,
@@ -2676,6 +2725,13 @@
     "precision": "rule",
     "section": "20.2",
     "title": "Paden"
+   },
+   "VEH.Algemeen.Coordinaten": {
+    "doc": "profiel-9.4.0",
+    "page": 22,
+    "precision": "section",
+    "section": "4.6",
+    "title": "Coördinaten"
    },
    "VEH.Algemeen.Elementidentificatie.A": {
     "doc": "drg-9.4.0",

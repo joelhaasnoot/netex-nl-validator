@@ -159,6 +159,40 @@ def test_coordinates_must_match_the_declared_system():
     assert "DRG.GML.pos.A" in hit and "DRG.GML.posList.A" in hit
 
 
+def test_coordinates_outside_the_netherlands_are_a_warning():
+    """A swapped lat/lon pair is a valid WGS-84 coordinate -- off Somalia -- so GML.pos.A lets it
+    through. Where a Dutch delivery's coordinates must lie is not in the specifications, so this
+    is an OpenOV rule, and a warning: a stop across the border is not a mistake."""
+    rule = "DRG.Algemeen.Coordinaten"
+    assert rule not in rules_hit(run(VALID_DRG))
+
+    swapped = VALID_DRG.replace("<gml:pos>52.010000 5.000000</gml:pos>",
+                                "<gml:pos>5.000000 52.010000</gml:pos>")
+    assert swapped != VALID_DRG, "fixture gml:pos not found"
+    report = run(swapped)
+    assert rule in rules_hit(report)
+    assert report.results[rule].severity == "warning"
+    assert "DRG.GML.pos.A" not in rules_hit(report)      # the pair itself is a valid coordinate
+    # GML writes a WGS-84 position lat lon, so swapping the pair back names the mistake outright.
+    assert "lat en lon staan verwisseld" in report.results[rule].samples[0].message
+
+    # Liège is served from Maastricht, Leer from Groningen: just over the border stays quiet.
+    for across in ("50.630000 5.570000", "53.230000 7.450000"):
+        near = VALID_DRG.replace("<gml:pos>52.010000 5.000000</gml:pos>", f"<gml:pos>{across}</gml:pos>")
+        assert rule not in rules_hit(run(near)), across
+
+    # 0 0 is the other failure this catches: a coordinate that was never filled in.
+    nowhere = VALID_DRG.replace("<gml:pos>52.010000 5.000000</gml:pos>", "<gml:pos>0 0</gml:pos>")
+    out = run(nowhere)
+    assert rule in rules_hit(out)
+    # Swapping 0 0 changes nothing, so it is reported without that explanation.
+    assert "verwisseld" not in out.results[rule].samples[0].message
+
+    # RD values are bounded by the area of use in GML.pos.A instead, so the rule does not repeat it.
+    rd = _rd(VALID_DRG).replace('version="9.4.0"', 'version="9.3.0"')
+    assert rule not in rules_hit(run(rd))
+
+
 def test_geometry_rules_measure_metres_in_projected_coordinates():
     rd = _rd(VALID_DRG).replace('version="9.4.0"', 'version="9.3.0"')
     assert "DRG.ServiceFrame.RouteLink.A" not in rules_hit(run(rd))

@@ -85,6 +85,7 @@ CONTROL = re.compile(r"[\u0080-\u009f\u200b-\u200f\ufeff]")
 # Rules this validator derives from the profile's general chapters rather than from a lettered
 # rule in an export document: the section that states them, by heading.
 DERIVED = {
+    "Algemeen.Coordinaten": "Coördinaten",
     "Algemeen.Uniekheid": "Identifiers",
     "Algemeen.Referenties": "Verwijzingen",
     "Algemeen.Elementidentificatie.A": "Identifiers",

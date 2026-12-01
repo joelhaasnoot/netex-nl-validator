@@ -6,7 +6,7 @@ import re
 
 from lxml import etree
 
-from ..context import GML, N, FrameContext, parse_pos, parse_poslist
+from ..context import GML, N, NL_BOUNDS, FrameContext, parse_pos, parse_poslist
 from ..model import WARNING
 from ..reference import codespace
 
@@ -225,6 +225,36 @@ def gml_pos(ctx: FrameContext, report):
         elif not ctx.geo.valid(point):
             report(pos, f"gml:pos '{(pos.text or '').strip()[:60]}' ligt buiten het bereik van "
                         f"{_crs_label(ctx)}")
+
+
+@rule("Algemeen.Coordinaten", "Coördinaat buiten Nederland", ALL_PROFILES, WARNING, source=OPENOV)
+def coordinates_lie_in_the_netherlands(ctx: FrameContext, report):
+    """A gml:pos that is a valid coordinate but nowhere near the Netherlands.
+
+    GML.pos.A asks only whether the pair is valid in the delivery's own coordinate system, and for
+    WGS-84 that is the whole planet: a swapped lat/lon pair, a dropped digit and 0 0 all pass it.
+    The specifications do not state where a Dutch delivery's coordinates must lie, so this is an
+    OpenOV rule, and a warning rather than an error -- a Dutch operator may legitimately serve a
+    stop across the border, which is why the box has the margin it has (see NL_BOUNDS).
+    """
+    if not ctx.geo.geographic:
+        return                      # RD: the area of use in Geo.valid is the Netherlands already
+    lat0, lat1, lon0, lon1 = NL_BOUNDS
+    for pos in ctx.cf.iter(G_POS):
+        point = parse_pos(pos)
+        if point is None or not ctx.geo.valid(point):
+            continue                # not a coordinate, or not one of this system: GML.pos.A says so
+        if ctx.geo.in_netherlands(point):
+            continue
+        where = (f"gml:pos {point[0]:g} {point[1]:g} ligt buiten Nederland "
+                 f"(verwacht lat {lat0:g}–{lat1:g}, lon {lon0:g}–{lon1:g})")
+        # GML orders a WGS-84 position lat lon; writing it lon lat is the mistake this catches
+        # most often, and swapping the pair back says so without the reader having to guess.
+        if ctx.geo.in_netherlands((point[1], point[0])):
+            report(pos, f"{where}; omgedraaid is het {point[1]:g} {point[0]:g}, "
+                        f"dus lat en lon staan verwisseld")
+        else:
+            report(pos, where)
 
 
 @rule("GML.posList.A", "Paden", ALL_PROFILES)
