@@ -159,10 +159,11 @@ def test_coordinates_must_match_the_declared_system():
     assert "DRG.GML.pos.A" in hit and "DRG.GML.posList.A" in hit
 
 
-def test_coordinates_outside_the_netherlands_are_a_warning():
+def test_coordinates_outside_the_netherlands_are_an_error():
     """A swapped lat/lon pair is a valid WGS-84 coordinate -- off Somalia -- so GML.pos.A lets it
     through. Where a Dutch delivery's coordinates must lie is not in the specifications, so this
-    is an OpenOV rule, and a warning: a stop across the border is not a mistake."""
+    is an OpenOV rule, but an error all the same: the stop is not where the delivery says it is.
+    A stop genuinely across the border is kept out by the margin on the box, not by the severity."""
     rule = "DRG.Algemeen.Coordinaten"
     assert rule not in rules_hit(run(VALID_DRG))
 
@@ -171,7 +172,7 @@ def test_coordinates_outside_the_netherlands_are_a_warning():
     assert swapped != VALID_DRG, "fixture gml:pos not found"
     report = run(swapped)
     assert rule in rules_hit(report)
-    assert report.results[rule].severity == "warning"
+    assert report.results[rule].severity == "error"
     assert "DRG.GML.pos.A" not in rules_hit(report)      # the pair itself is a valid coordinate
     # GML writes a WGS-84 position lat lon, so swapping the pair back names the mistake outright.
     assert "lat en lon staan verwisseld" in report.results[rule].samples[0].message

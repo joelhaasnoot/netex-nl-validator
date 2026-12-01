@@ -227,15 +227,16 @@ def gml_pos(ctx: FrameContext, report):
                         f"{_crs_label(ctx)}")
 
 
-@rule("Algemeen.Coordinaten", "Coördinaat buiten Nederland", ALL_PROFILES, WARNING, source=OPENOV)
+@rule("Algemeen.Coordinaten", "Coördinaat buiten Nederland", ALL_PROFILES, source=OPENOV)
 def coordinates_lie_in_the_netherlands(ctx: FrameContext, report):
     """A gml:pos that is a valid coordinate but nowhere near the Netherlands.
 
     GML.pos.A asks only whether the pair is valid in the delivery's own coordinate system, and for
     WGS-84 that is the whole planet: a swapped lat/lon pair, a dropped digit and 0 0 all pass it.
     The specifications do not state where a Dutch delivery's coordinates must lie, so this is an
-    OpenOV rule, and a warning rather than an error -- a Dutch operator may legitimately serve a
-    stop across the border, which is why the box has the margin it has (see NL_BOUNDS).
+    OpenOV rule -- but an error, not a convention: a stop recorded in the Atlantic is wrong, and a
+    passenger sent there is not being told where the bus stops. What keeps a legitimate stop
+    across the border out of it is the margin on the box, not the severity (see NL_BOUNDS).
     """
     if not ctx.geo.geographic:
         return                      # RD: the area of use in Geo.valid is the Netherlands already
