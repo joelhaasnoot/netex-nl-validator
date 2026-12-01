@@ -285,10 +285,14 @@ class DocIndex:
     """Document-wide id lookup (references may cross CompositeFrames within one delivery)."""
 
     def __init__(self, root: etree._Element, reference_ids: frozenset[str] = frozenset(),
-                 reference_codespaces: frozenset[str] = frozenset()):
+                 reference_codespaces: frozenset[str] = frozenset(),
+                 stop_status: dict | None = None):
         self.root = root
         self.reference_ids = reference_ids
         self.reference_codespaces = reference_codespaces
+        # quay / stop place id -> reference.StopStatus, for the stops the CHB has withdrawn.
+        # Empty when the register was not mirrored, which keeps the Haltestatus rules silent.
+        self.stop_status = stop_status if stop_status is not None else {}
         self._tags: dict[str, str] | None = None
 
     @property

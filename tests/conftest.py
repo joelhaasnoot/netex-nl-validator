@@ -295,6 +295,6 @@ CENTRAL_IDS = _external_ids(VALID_DRG)
 
 @pytest.fixture(autouse=True)
 def _central_reference_data():
-    reference.set_reference_ids(CENTRAL_IDS)
+    reference.set_reference_data(CENTRAL_IDS)
     yield
-    reference.set_reference_ids(frozenset())
+    reference.set_reference_data(frozenset())

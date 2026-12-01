@@ -86,6 +86,11 @@ CONTROL = re.compile(r"[\u0080-\u009f\u200b-\u200f\ufeff]")
 # rule in an export document: the section that states them, by heading.
 DERIVED = {
     "Algemeen.Coordinaten": "Coördinaten",
+    # The section that couples a passenger stop to the register: a ScheduledStopPoint is a point
+    # "waarvoor een QuayCode bekend is in het CHB, die wordt gekoppeld in een
+    # PassengerStopAssignment". Whether that code is still in use is what these rules add.
+    "Algemeen.Haltestatus.A": "ScheduledStopPoints en TimingPoints",
+    "Algemeen.Haltestatus.B": "ScheduledStopPoints en TimingPoints",
     "Algemeen.Uniekheid": "Identifiers",
     "Algemeen.Referenties": "Verwijzingen",
     "Algemeen.Elementidentificatie.A": "Identifiers",
