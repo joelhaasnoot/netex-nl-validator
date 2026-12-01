@@ -175,7 +175,9 @@ def main(argv: list[str] | None = None) -> int:
                          "so a withdrawn delivery keeps counting towards the corpus and the scores")
     ap.add_argument("--fetch-reference", action="store_true",
                     help="also mirror the central CHB stop register (data.ndovloket.nl/haltes) into "
-                         f"./{reference.REFERENCE_DIR}, which --reference then picks up by default")
+                         f"./{reference.REFERENCE_DIR}. Not a reference source: stops resolve "
+                         f"against EPIAP in the NeTEx tree, so this is the register in its own "
+                         f"format, for comparing the two")
     ap.add_argument("--base-url", default=fetch.DEFAULT_BASE_URL, help="directory listing to mirror (with --fetch)")
     ap.add_argument("--cache-dir", type=Path, default=Path("data"), help="where --fetch stores files (default: data)")
     ap.add_argument("--include", metavar="REGEX", help="only fetch/validate paths matching this regex")
@@ -216,8 +218,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--netex-xsd", metavar="PATH",
                     help="validate against this NeTEx schema entry point instead of a bundled one")
     ap.add_argument("--reference", action="append", default=[], type=Path, metavar="PATH",
-                    help="central reference data (BISON enumerations, DOVA lists, CHB stop register) to resolve "
-                         "references against; default: the enum/ and epiap/ folders of the given directories")
+                    help="central reference data (BISON enumerations, DOVA lists, the EPIAP stop "
+                         "register) to resolve references against; default: the enum/ and epiap/ "
+                         "folders of the given directories")
     ap.add_argument("--no-reference", action="store_true", help="do not load central reference data")
     ap.add_argument("--no-rules", action="store_true", help="only run XSD validation")
     ap.add_argument("--rule", action="append", default=[], metavar="PREFIX",

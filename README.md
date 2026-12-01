@@ -168,7 +168,10 @@ and several are ambiguous. These are the choices made here:
   schema's keyrefs and this rule therefore resolve against the document plus the central lists
   NDOV publishes (`enum/`, `epiap/`); only what stays unresolved is reported. Refs into a central codespace whose list isn't
   loaded are skipped, and `External*Ref` is never resolved. `nameOfRefClass` must match the type of
-  the referenced object.
+  the referenced object. For stops the register is EPIAP, DOVA's NeTEx export of the CHB; the TMI8
+  `ExportCHB` published beside it holds some 8 000 quays, stop places and GroupOfStopPlaces that
+  EPIAP does not, and resolving against both would hide a reference to a stop the NeTEx register
+  never published.
 * **ForBoarding/ForAlighting** both default to `true`, as in NeTEx. The spec table (§16.14.3) gives
   `false` for ForAlighting; read literally, that would make almost every real journey pattern
   "without alighting stops".
@@ -217,7 +220,8 @@ docker compose logs -f              # one line per stage, plus the summary of ea
 open reports/latest/site/index.html
 ```
 
-The container mirrors data.ndovloket.nl (including the CHB stop register), runs both validation
+The container mirrors data.ndovloket.nl (including the TMI8 CHB stop register, which is kept for
+comparing registers rather than for resolving references), runs both validation
 passes and writes `reports/<date>/site/`, with `latest` pointing at the newest run and older runs
 pruned after `KEEP_RUNS`. It is one process with no cron daemon: it sleeps until `RUN_AT`, runs,
 and sleeps again, so the logs show exactly what happened and a failed run does not stop the
@@ -246,7 +250,7 @@ netex_nl_validator/
   fetch.py          NDOV directory mirroring
   loader.py         .xml / .xml.gz / .zip handling, parser settings
   xsd.py            both schema layers + message normalisation for aggregation
-  reference.py      central reference data (BISON/DOVA/CHB ids)
+  reference.py      central reference data (BISON/DOVA lists, EPIAP stop register)
   context.py        per-CompositeFrame index, geometry, date/duration helpers
   validate.py       profile detection, per-document orchestration
   pipeline.py       the nightly run: fetch, two validation passes, HTML report
