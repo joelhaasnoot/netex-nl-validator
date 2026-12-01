@@ -419,6 +419,42 @@ def test_html_report_scores_and_links(tmp_path):
     assert (tmp_path / "site" / "style.css").exists()
 
 
+def test_a_finding_class_links_to_the_files_it_affects(tmp_path):
+    """The aggregate per finding is a way into the documents, not a dead end."""
+    from netex_nl_validator import htmlreport
+
+    def delivery(path: str, count: int, line: int) -> dict:
+        return {"file": path, "profiles": ["DRG"], "declared_versions": ["9.3.0"],
+                "location_system": "EPSG:28992", "schemas": ["NeTEx 2.0"],
+                "size_bytes": 1024 * 1024, "seconds": 0.5, "fatal": None,
+                "results": [{"rule": "DRG.ServiceFrame.Via.A", "severity": "error", "count": count,
+                             "samples": [{"line": line, "id": "NL:X:Y",
+                                          "message": f"Via Name 'via {path[-5]}'"}]}]}
+
+    payload = {"elapsed_seconds": 1.0, "documents": [
+        delivery("data/ebs/NeTEx_EBS_ZW_20261125.xml.gz", 3, 42),
+        delivery("data/wsf/NeTEx_WSF_WSF_20260905.xml.gz", 11, 7)]}
+    corpus = htmlreport.build([payload])
+    (finding,) = corpus.rules
+    assert finding.files == 2 and finding.count == 14 and finding.owners == ["EBS", "WSF"]
+    # Worst first, so the file to look at is the first row.
+    assert [n for _, n in finding.worst] == [11, 3]
+
+    index = htmlreport.write_site(corpus, tmp_path / "site")
+    site = tmp_path / "site"
+    # The documents count in the aggregate is the link to that finding's own page.
+    assert f'href="{finding.page}"' in index.read_text(encoding="utf-8")
+    page = (site / finding.page).read_text(encoding="utf-8")
+    assert "2" in page and "14" in page
+    for doc, _ in finding.documents:
+        # Each file links to this very finding on its own page, where the samples are.
+        assert f'href="../{doc.page}#{finding.anchor}"' in page
+        detail = (site / doc.page).read_text(encoding="utf-8")
+        assert f'id="{finding.anchor}"' in detail                  # the anchor exists
+        assert f'href="../{finding.page}"' in detail               # and leads back
+    assert "regel 7" in page and "Via Name" in page                # the first sample, per file
+
+
 def test_nightly_pipeline_writes_a_site(tmp_path):
     from netex_nl_validator import pipeline
 

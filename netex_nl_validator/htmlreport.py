@@ -3,8 +3,11 @@
 `build()` merges one or more JSON payloads as written by `--json`, so several passes over the same
 corpus -- say the profile schema over everything and the official NeTEx schema over the production
 files -- become one report. `write_site()` writes an index that scores every data owner, plus one
-page per document in a `d/` subfolder holding all of that document's findings. Every document
-links back to its source on data.ndovloket.nl.
+page per document in a `d/` subfolder holding all of that document's findings, and one page per
+finding class in `f/` listing every file that finding fires in. The index aggregates per finding,
+and that aggregate links through to `f/`, so a finding class is a way into the affected files and
+from there into the finding on each file's own page. Every document links back to its source on
+data.ndovloket.nl.
 """
 
 from __future__ import annotations
@@ -14,7 +17,6 @@ import html
 import json
 import math
 import re
-from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -44,6 +46,7 @@ NETEX_PREFIX = "NeTEx "
 _SLUG_RE = re.compile(r"[^a-z0-9]+")
 MB = 1024 * 1024
 DOC_DIR = "d"
+FINDING_DIR = "f"
 
 
 def document_url(path: str) -> str | None:
@@ -65,6 +68,22 @@ def slug(text: str) -> str:
     parts = [p for p in text.replace("\\", "/").split("/") if p][-2:]
     stem = _SLUG_RE.sub("-", "-".join(parts).lower()).strip("-")[:80]
     return f"{stem}-{hashlib.blake2b(text.encode(), digest_size=4).hexdigest()}"
+
+
+def finding_slug(rule: str) -> str:
+    """A page name and an anchor for one finding class.
+
+    Schema messages are long and differ only deep inside -- two `Element 'x': ...` texts share
+    their first eighty characters -- so a digest of the whole rule keeps them apart where the
+    readable stem cannot.
+    """
+    stem = _SLUG_RE.sub("-", rule.lower()).strip("-")[:60]
+    return f"{stem}-{hashlib.blake2b(rule.encode(), digest_size=4).hexdigest()}"
+
+
+def finding_page(rule: str) -> str:
+    """Where this finding class's own page lives, relative to the site root."""
+    return f"{FINDING_DIR}/{finding_slug(rule)}.html"
 
 
 @dataclass
@@ -178,6 +197,53 @@ class Owner:
 
 
 @dataclass
+class Finding:
+    """One finding class across the corpus, and every document it fires in.
+
+    The documents are kept, not just counted, so the aggregate per finding is a way into the
+    files it affects rather than a dead end: each class gets its own page under `f/`.
+    """
+
+    rule: str
+    severity: str
+    source: str
+    documents: list[tuple[Document, int]] = field(default_factory=list)
+
+    @property
+    def files(self) -> int:
+        return len(self.documents)
+
+    @property
+    def count(self) -> int:
+        return sum(n for _, n in self.documents)
+
+    @property
+    def label(self) -> str:
+        return _rule_label(self.rule)
+
+    @property
+    def page(self) -> str:
+        return finding_page(self.rule)
+
+    @property
+    def anchor(self) -> str:
+        return finding_slug(self.rule)
+
+    @property
+    def owners(self) -> list[str]:
+        return sorted({doc.owner for doc, _ in self.documents})
+
+    @property
+    def worst(self) -> list[tuple[Document, int]]:
+        """Current deliveries first, each the worst first; NDOV's test archive after them.
+
+        The scores ignore the test archive, so a historical snapshot should not be the first file
+        a reader is sent to look at.
+        """
+        return sorted(self.documents, key=lambda pair: (pair[0].is_test, -pair[1], pair[0].name))
+
+
+@dataclass
 class Corpus:
     documents: list[Document]
     owners: list[Owner]
@@ -185,7 +251,7 @@ class Corpus:
     own_conflicts: list[dict]      # an id its own codespace uses for several objects
     ref_conflicts: list[dict]      # the same object delivered per partition, pointing at its own context
     copy_conflicts: list[dict]     # somebody's copy of another party's object differs from it
-    rules: list[tuple[str, str, str, int, int]]   # rule, severity, source, documents, count
+    rules: list[Finding]           # every finding class, with the documents it fires in
     elapsed: float
 
     @property
@@ -265,15 +331,15 @@ def build(payloads: list[dict], supersede: tuple[str, ...] = ()) -> Corpus:
         owner.conflicts = by_codespace.get(code, 0)
         owner.track_ids = track_ids
 
-    per_rule: dict[tuple[str, str, str], list[int]] = defaultdict(lambda: [0, 0])
-    for doc in docs.values():
+    per_rule: dict[tuple[str, str, str], Finding] = {}
+    for doc in sorted(docs.values(), key=lambda d: d.name):
         for r in doc.results:
-            agg = per_rule[(r["rule"], r["severity"], r.get("source", "profiel"))]
-            agg[0] += 1
-            agg[1] += r["count"]
-    rules = sorted(((rule, sev, source, files, count)
-                    for (rule, sev, source), (files, count) in per_rule.items()),
-                   key=lambda row: (-row[4], row[0]))
+            key = (r["rule"], r["severity"], r.get("source", "profiel"))
+            finding = per_rule.get(key)
+            if finding is None:
+                finding = per_rule[key] = Finding(rule=key[0], severity=key[1], source=key[2])
+            finding.documents.append((doc, r["count"]))
+    rules = sorted(per_rule.values(), key=lambda f: (-f.count, f.rule))
 
     return Corpus(documents=sorted(docs.values(), key=lambda d: d.name),
                   owners=sorted(owners.values(), key=lambda o: (-o.score().value, o.code)),
@@ -447,6 +513,10 @@ table.lane-only td { border: 0; padding: 0; width: 100%; }
 .legend.pub { width: 2px; height: 11px; background: var(--ink-2); }
 .legend.pub.late { background: var(--crit); width: 3px; }
 .rule { overflow-wrap: anywhere; }
+/* A row arrived at from a finding's page is the one the reader was sent to: mark it, and keep it
+   off the very top edge so the table header stays visible above it. */
+tr[id] { scroll-margin-top: 4rem; }
+tr:target { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
 .where { font-family: var(--mono); font-size: .68rem; color: var(--ink-3); white-space: nowrap; }
 .note { background: var(--accent-soft); border-radius: 10px; padding: .9rem 1.1rem; margin-top: 1rem;
         font-size: .82rem; }
@@ -631,6 +701,30 @@ def _doc_row(doc: Document, window: tuple[date, date] | None = None) -> str:
             + _lane(doc, window) + "</tr>")
 
 
+def _files_hint(finding: Finding) -> str:
+    """The tooltip on the documents count: how many files, and whose."""
+    owners = finding.owners
+    whose = ", ".join(owners[:6]) + (" …" if len(owners) > 6 else "")
+    return (f"{_num(finding.files)} document{'en' if finding.files != 1 else ''} "
+            f"van {len(owners)} organisatie{'s' if len(owners) != 1 else ''}: {whose}")
+
+
+def _sample_of(doc: Document, rule: str) -> str:
+    """The first stored example of this finding in this document, as one rendered line.
+
+    Reads like the samples on the document's own page -- message, then the line number in the XML
+    -- so the two pages do not describe the same finding in two different ways.
+    """
+    for r in doc.results:
+        if r["rule"] != rule:
+            continue
+        for sample in r.get("samples", []):
+            line = f' <i>regel {_num(sample["line"])}</i>' if sample.get("line") else ""
+            return f'<span class="msg">{_e(sample.get("message", ""))}{line}</span>'
+        return ""
+    return ""
+
+
 def _conflict_rows(conflicts: list[dict], with_owners: bool = False) -> str:
     rows = []
     for c in conflicts:
@@ -684,12 +778,13 @@ def render_index(corpus: Corpus, stylesheet: str = "style.css") -> str:
     # documented one; a document's own page links to the version that document declares.
     newest = max(specindex.versions(), default=None)
     rule_rows = "".join(
-        f'<tr><td class="n"><span class="sev {_e(sev)}" title="{_e(SEVERITY[sev])}">'
-        f'<b>{"E" if sev == "error" else "W"}</b></span></td>'
-        f'<td class="rule">{_rule_cell(rule, newest)}</td>'
-        f'<td class="meta">{_e(_layer(rule, source))}</td>'
-        f'<td class="n">{_num(files)}</td><td class="n">{_num(count)}</td></tr>'
-        for rule, sev, source, files, count in corpus.rules)
+        f'<tr><td class="n"><span class="sev {_e(f.severity)}" title="{_e(SEVERITY[f.severity])}">'
+        f'<b>{"E" if f.severity == "error" else "W"}</b></span></td>'
+        f'<td class="rule">{_rule_cell(f.rule, newest)}</td>'
+        f'<td class="meta">{_e(_layer(f.rule, f.source))}</td>'
+        f'<td class="n"><a href="{_e(f.page)}" title="{_e(_files_hint(f))}">{_num(f.files)}</a></td>'
+        f'<td class="n">{_num(f.count)}</td></tr>'
+        for f in corpus.rules)
     window = corpus.window
     owner_tables = "".join(
         f'<section data-group id="{_e(slug(o.code))}"><h2>{_e(o.code)} '
@@ -754,7 +849,9 @@ def render_index(corpus: Corpus, stylesheet: str = "style.css") -> str:
   <p>Elke regel en schemamelding die ergens in het corpus afgaat, met het aantal documenten waarin
   die voorkomt en het totale aantal keren. Elke regel linkt naar de paragraaf in de
   BISON-specificatie die hem stelt — hier die van profielversie {newest or "?"}; op de pagina van
-  een document naar de versie die dat document declareert. De kolom <em>laag</em> zegt wie de regel
+  een document naar de versie die dat document declareert. Het aantal in de kolom
+  <em>documenten</em> is een link: die opent de lijst met de bestanden waarin die bevinding
+  afgaat, elk met het aantal keren en een doorklik naar de bevinding op de pagina van dat bestand. De kolom <em>laag</em> zegt wie de regel
   stelt: <b>profielregel</b> het NL-profiel zelf, <b>OpenOV-regel</b> een controle die deze tool
   toevoegt waar de specificatie zwijgt — resolvebare verwijzingen, unieke id's, lege elementen —
   en <b>NeTEx 2.0</b> het officiële schema.</p>
@@ -786,6 +883,55 @@ def render_index(corpus: Corpus, stylesheet: str = "style.css") -> str:
 {FILTER_SCRIPT}{TAIL}"""
 
 
+def render_finding(finding: Finding, stylesheet: str = "../style.css",
+                   index: str = "../index.html") -> str:
+    """One finding class's own page: every document it fires in, worst first.
+
+    The index aggregates per finding, and this is the way back out of that aggregate into the
+    files: each row links to the finding on that document's page, so the samples and line numbers
+    are one click away.
+    """
+    newest = max(specindex.versions(), default=None)
+    rows = "".join(
+        f'<tr data-search="{_e(f"{doc.owner} {doc.name}".lower())}">'
+        f'<td class="meta">{_e(doc.owner)}</td>'
+        f'<td class="file"><a href="../{_e(doc.page)}#{_e(finding.anchor)}">'
+        f'{_e(doc.short_name)}</a>'
+        + (' <span class="chip">testmap</span>' if doc.is_test else "")
+        + _sample_of(doc, finding.rule)
+        + f'</td><td class="n">{_size(doc.size_bytes)}</td>'
+          f'<td class="n">{_num(count)}×</td></tr>'
+        for doc, count in finding.worst)
+    severity = SEVERITY[finding.severity]
+    return _head(f"{finding.label} · NeTEx-NL", stylesheet) + f"""<div class="wrap">
+  {BETA}
+  <a class="back" href="{_e(index)}">← alle bevindingsklassen</a>
+  <p class="meta">{_e(severity)} · {_e(_layer(finding.rule, finding.source))}</p>
+  <h1>{_e(finding.label)}</h1>
+  <p>{_rule_cell(finding.rule, newest)}</p>
+
+  <div class="facts">
+    <div class="fact"><b>{_num(finding.files)}</b><span>documenten</span></div>
+    <div class="fact"><b>{_num(len(finding.owners))}</b><span>organisaties</span></div>
+    <div class="fact"><b>{_num(finding.count)}</b><span>keer in totaal</span></div>
+  </div>
+
+  <h2>Documenten met deze bevinding</h2>
+  <p>De bestanden waarin deze bevinding afgaat, de meeste eerst, met het eerste bewaarde voorbeeld.
+  Elk bestand linkt naar deze bevinding op zijn eigen pagina, met alle voorbeelden en
+  regelnummers. Organisaties: {_e(", ".join(finding.owners))}.</p>
+  <input class="filter" type="search" placeholder="Filter op bestand of organisatie…"
+         autocomplete="off" aria-label="Filter documenten">
+  <div class="scroll"><table>
+    <thead><tr><th>organisatie</th><th>bestand</th><th class="n">omvang</th>
+    <th class="n">aantal</th></tr></thead>
+    <tbody>{rows or '<tr><td colspan="4">Geen.</td></tr>'}</tbody>
+  </table></div>
+  <footer>netex-nl-validator</footer>
+</div>
+{FILTER_SCRIPT}{TAIL}"""
+
+
 def render_document(doc: Document, stylesheet: str = "../style.css", index: str = "../index.html",
                     window: tuple[date, date] | None = None) -> str:
     declared = doc.declared_versions[0] if doc.declared_versions else None
@@ -804,10 +950,12 @@ def render_document(doc: Document, stylesheet: str = "../style.css", index: str 
                  f'gepubliceerd {_e(_nl(pub))}{late}</p>'
                  f'<table class="lane-only"><tr>{lane}</tr></table>')
     rows = "".join(
-        f'<tr><td class="n"><span class="sev {_e(r["severity"])}" '
+        f'<tr id="{_e(finding_slug(r["rule"]))}">'
+        f'<td class="n"><span class="sev {_e(r["severity"])}" '
         f'title="{_e(SEVERITY[r["severity"]])}">'
         f'<b>{"E" if r["severity"] == "error" else "W"}</b>{_num(r["count"])}×</span></td>'
         f'<td class="rule">{_rule_cell(r["rule"], declared)}'
+        + f' <a class="where" href="../{_e(finding_page(r["rule"]))}">alle documenten</a>'
         + (f' <span class="chip">{_e(r["title"])}</span>' if r.get("title") else "")
         + "".join(f'<span class="msg">{_e(s["message"])}'
                   + (f' <i>regel {_num(s["line"])}</i>' if s.get("line") else "")
@@ -840,7 +988,8 @@ def render_document(doc: Document, stylesheet: str = "../style.css", index: str 
   <h2>Alle bevindingen</h2>
   <p>De aantallen zijn volledig; per bevindingsklasse zijn de eerste voorbeelden bewaard, met
   regelnummer en element-id. Elke regel linkt naar de paragraaf in de BISON-specificatie van
-  profielversie {_e(specindex.version_for(declared) or "?")} die hem stelt.</p>
+  profielversie {_e(specindex.version_for(declared) or "?")} die hem stelt, en
+  <em>alle documenten</em> naar de andere bestanden waarin die bevinding afgaat.</p>
   <div class="scroll"><table>
     <thead><tr><th class="n">aantal</th><th>bevinding</th><th>laag</th></tr></thead>
     <tbody>{rows or '<tr><td colspan="3">Geen bevindingen.</td></tr>'}</tbody>
@@ -859,6 +1008,9 @@ def write_site(corpus: Corpus, out_dir: Path) -> Path:
     window = corpus.window
     for doc in corpus.documents:
         (out_dir / doc.page).write_text(render_document(doc, window=window), encoding="utf-8")
+    (out_dir / FINDING_DIR).mkdir(parents=True, exist_ok=True)
+    for finding in corpus.rules:
+        (out_dir / finding.page).write_text(render_finding(finding), encoding="utf-8")
     return index
 
 

@@ -253,7 +253,8 @@ netex_nl_validator/
   globalids.py      cross-file id uniqueness (on-disk SQLite)
   specindex.py      rule -> specification paragraph, per profile version
   specindex.json    that index, built from specs/ by tools/spec_index.py
-  htmlreport.py     the report site: scores per data owner, one page per document
+  htmlreport.py     the report site: scores per data owner, one page per document and
+                    one per finding class listing the files it affects
   rules/            profile rules, one module per frame group
   schemas/netex/    official CEN NeTEx schema (1.1, 1.2) -- the default XSD layer
 tools/spec_index.py builds specindex.json from the PDFs in specs/ (needs pdftotext)
