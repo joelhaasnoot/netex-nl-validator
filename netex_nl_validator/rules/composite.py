@@ -1,4 +1,8 @@
-"""CompositeFrame rules (hoofdstuk 13 DRG / FLEX, and the VEH equivalents)."""
+"""CompositeFrame rules (hoofdstuk 13 DRG / FLEX, and the VEH equivalents).
+
+The `Levering.*` rules here are about the delivery as a whole rather than about one frame:
+the profile version it declares, and the name NDOV publishes it under (hoofdstuk 9.1).
+"""
 
 from __future__ import annotations
 
@@ -7,6 +11,7 @@ from datetime import date
 
 from ..context import (DRG, FLEX, N, VEH, FrameContext, frame_kind, normalise_crs, parse_date, text,
                        type_of_frame)
+from ..loader import parse_delivery_name
 from ..model import WARNING
 from . import OPENOV, TIMETABLE, rule
 
@@ -54,6 +59,63 @@ def profile_version(ctx: FrameContext, report):
         report(ctx.cf, f"Levering is gebaseerd op profielversie {declared}; deze validatie is "
                        f"tegen {PROFILE_VERSION}. Versie-afhankelijke regels volgen {declared} "
                        f"(coördinaten: {crs}).")
+
+
+@rule("Levering.Bestandsnaam", "Bestandsnaam volgt het profiel", {DRG, FLEX, VEH})
+def delivery_filename(ctx: FrameContext, report):
+    """Hoofdstuk 9.1: a delivery is published under a documented name.
+
+        NeTEx_<domein>_<partitie>_<pubdatum>_<ingangsdatum>_<eigen info>.xml.gz
+
+    The section says what the pattern is for: a receiving party can classify a file "zonder de
+    inhoud te verwerken". That is exactly what fails when a date in the name is not a date. NDOV
+    published NeTEx_WPD_WPD_20261130_20261131.xml.gz and NeTEx_WSF_WSF_20261130_20261131.xml.gz
+    on 30 November 2026; there is no 31 November, and the same impossible date is stamped through
+    both documents as the version of every object in them.
+
+    Central exports are left out of this rule, with the REF profile. 9.3.0 gives them a name
+    carrying no date at all, 9.4.0 asks for two and lists partition values that the newer exports
+    (epiap) have already outgrown, so there is no settled pattern to hold them to.
+    """
+    if not ctx.filename:
+        return
+    parsed = parse_delivery_name(ctx.filename, vehicles=ctx.profile == VEH)
+    for problem in parsed.problems:
+        report(ctx.cf, f"Bestandsnaam '{ctx.filename}': {problem}")
+
+
+@rule("Levering.Bestandsdatums", "Bestandsnaam en inhoud noemen dezelfde datums", {DRG, FLEX, VEH})
+def delivery_filename_dates(ctx: FrameContext, report):
+    """Hoofdstuk 9.1: "De gegevens in de bestandsnaam, dienen uiteraard gelijk te zijn aan de
+    waardes die in het bestand zijn gespecificeerd."
+
+    So <pubdatum> is the date of PublicationTimestamp, and <ingangsdatum> the start of the
+    delivery's validity. A name that disagrees with the document sends a reader to the wrong
+    file, and the two are swapped often enough to be worth naming as such rather than reporting
+    as two unrelated differences.
+
+    A vehicles export has no <ingangsdatum> to check: see parse_delivery_name.
+    """
+    if not ctx.filename:
+        return
+    parsed = parse_delivery_name(ctx.filename, vehicles=ctx.profile == VEH)
+    named_pub, named_from = parsed.published_date, parsed.valid_from_date
+    stamped = parse_date(text(ctx.doc.root, N + "PublicationTimestamp"))
+    name = f"Bestandsnaam '{ctx.filename}'"
+    pub_differs = named_pub is not None and stamped is not None and named_pub != stamped
+    from_differs = (named_from is not None and ctx.valid_from is not None
+                    and named_from != ctx.valid_from)
+    # A swap is both of them wrong and each holding the other's value -- not merely each being
+    # equal to the other, which is what a delivery published on the day it starts looks like.
+    if pub_differs and from_differs and named_pub == ctx.valid_from and named_from == stamped:
+        report(ctx.cf, f"{name}: pubdatum en ingangsdatum staan verwisseld -- "
+                       f"PublicationTimestamp is {stamped}, ValidBetween/FromDate is {ctx.valid_from}")
+        return
+    if pub_differs:
+        report(ctx.cf, f"{name}: pubdatum {named_pub} wijkt af van PublicationTimestamp {stamped}")
+    if from_differs:
+        report(ctx.cf, f"{name}: ingangsdatum {named_from} wijkt af van "
+                       f"ValidBetween/FromDate {ctx.valid_from}")
 
 
 @rule("CompositeFrame.Frameversie", "Frames hebben een genummerde versie", {DRG, FLEX, VEH})

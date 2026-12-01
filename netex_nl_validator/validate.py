@@ -22,6 +22,7 @@ from .rules import run_rules
 @dataclass
 class Options:
     published: date | None = None       # publication date of the file being validated
+    filename: str | None = None         # the name it is published under (hoofdstuk 9.1)
     xsd: str = "netex"                  # the CEN NeTEx schema, or "none"
     xsd_max_mb: float | None = None     # above this, run the rules but skip the schema
     xsd_kind: str = "constraints"       # "plain" structure only, or "constraints" (key/keyref too)
@@ -85,7 +86,7 @@ def validate_document(doc: etree._ElementTree, report: FileReport, opts: Options
         if report.location_system is None:
             report.location_system = text(frame, f"{N}FrameDefaults/{N}DefaultLocationSystem")
         if opts.rules:
-            run_rules(FrameContext(frame, profile, index, opts.published), out,
+            run_rules(FrameContext(frame, profile, index, opts.published, opts.filename), out,
                       opts.only or None, opts.skip or None)
 
 
@@ -116,6 +117,8 @@ def validate_path(path: str, opts: Options) -> list[FileReport]:
         return [FileReport(path=str(p), fatal="Geen XML-documenten gevonden")]
     published = published_at(p)
     opts = replace(opts, published=published) if opts.published is None else opts
+    # Archive members are named inside the zip; what NDOV publishes is the archive.
+    opts = replace(opts, filename=p.name) if opts.filename is None else opts
     for member, size, parse in docs:
         report = FileReport(path=str(p), member=member, size_bytes=size,
                             published=published.isoformat() if published else None)

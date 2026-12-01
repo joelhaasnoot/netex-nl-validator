@@ -308,9 +308,12 @@ class FrameContext:
     """Everything the rules need about one CompositeFrame."""
 
     def __init__(self, cf: etree._Element, profile: str, doc: DocIndex | None = None,
-                 published: date | None = None):
+                 published: date | None = None, filename: str | None = None):
         self.cf = cf
         self.profile = profile
+        # The name NDOV publishes the delivery under, which hoofdstuk 9.1 makes part of the
+        # delivery: the rules there read it, and compare it with what the document says.
+        self.filename = filename
         # When NDOV published the delivery. Rules about the future judge it as of then, not now:
         # a file published in October that starts in November was correct when it was published,
         # and stays correct however long it sits in the mirror.

@@ -142,6 +142,14 @@ follow that declaration instead of assuming 9.4.0:
   delivery, not for equality with 9.4.0.
 * **The validity of a delivery** is judged as of its publication date, not today: a file that took
   effect last November was correct when NDOV published it.
+* **The filename.** Hoofdstuk 9.1 gives a delivery the name
+  `NeTEx_<domein>_<partitie>_<pubdatum>_<ingangsdatum>_<eigen info>.xml.gz`, and asks that what it
+  says match the document. `Levering.Bestandsnaam` reads it and `Levering.Bestandsdatums` compares
+  `<pubdatum>` with `PublicationTimestamp` and `<ingangsdatum>` with `ValidBetween/FromDate`. The
+  vehicles export is the one place the two profile versions lay the name out differently, so either
+  layout is accepted; central BISON/DOVA exports are left out, having no settled convention. This is
+  what catches `NeTEx_WPD_WPD_20261130_20261131.xml.gz` — there is no 31 November, and the same
+  impossible date is stamped through that document as the version of every object in it.
 
 Everything published on NDOV today declares 9.3.0.
 
@@ -248,7 +256,7 @@ Outside Docker the same pipeline is `uv run netex-nl-nightly --data-dir data --o
 netex_nl_validator/
   cli.py            command line, parallel execution, text/JSON reports
   fetch.py          NDOV directory mirroring
-  loader.py         .xml / .xml.gz / .zip handling, parser settings
+  loader.py         .xml / .xml.gz / .zip handling, parser settings, filenames (hoofdstuk 9.1)
   xsd.py            both schema layers + message normalisation for aggregation
   reference.py      central reference data (BISON/DOVA lists, EPIAP stop register)
   context.py        per-CompositeFrame index, geometry, date/duration helpers

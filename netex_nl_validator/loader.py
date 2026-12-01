@@ -5,6 +5,7 @@ from __future__ import annotations
 import gzip
 import re
 import zipfile
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from collections.abc import Iterator
 from pathlib import Path
@@ -91,6 +92,108 @@ def data_owner(path: Path) -> str:
             return part.upper()
     first = re.split(r"[-_.]", parts[-1])[0]
     return first.upper() if first else "ONBEKEND"
+
+
+# --- Hoofdstuk 9.1 "Bestandsnamen" -------------------------------------------------------------
+
+_PUBDATUM = re.compile(r"^(\d{8})(?:T\d{4}(?:\d{2})?)?$")
+_INGANGSDATUM = re.compile(r"^(\d{8})$")
+
+
+def calendar_date(yyyymmdd: str) -> date | None:
+    """'20260905' -> date; None when the digits are not a date that exists ('20261131')."""
+    try:
+        return datetime.strptime(yyyymmdd, "%Y%m%d").date()
+    except ValueError:
+        return None
+
+
+@dataclass(frozen=True)
+class DeliveryName:
+    """A published filename read against section 9.1, with how it departs from it."""
+
+    stem: str                               # the name with its .xml / .gz / .zip suffixes removed
+    domain: str | None = None               # <domein>
+    partition: str | None = None            # <partitie>
+    published: str | None = None            # <pubdatum>, as written
+    valid_from: str | None = None           # <ingangsdatum>, as written
+    problems: tuple[str, ...] = ()
+
+    @property
+    def published_date(self) -> date | None:
+        m = _PUBDATUM.match(self.published or "")
+        return calendar_date(m.group(1)) if m else None
+
+    @property
+    def valid_from_date(self) -> date | None:
+        m = _INGANGSDATUM.match(self.valid_from or "")
+        return calendar_date(m.group(1)) if m else None
+
+
+def _date_problem(label: str, token: str, pattern: re.Pattern, shape: str) -> list[str]:
+    m = pattern.match(token)
+    if m is None:
+        return [f"{label} '{token}' volgt niet het patroon {shape}"]
+    if calendar_date(m.group(1)) is None:
+        return [f"{label} '{token}' is geen bestaande datum"]
+    return []
+
+
+def parse_delivery_name(name: str, vehicles: bool = False) -> DeliveryName:
+    """Read a published filename against section 9.1, and say where it departs from it.
+
+    The documented pattern is
+
+        NeTEx_<domein>_<partitie>_<pubdatum>_<ingangsdatum>_<eigen info>.xml.gz
+
+    with <pubdatum> yyyyMMdd, optionally yyyyMMddTHHmmss, and <ingangsdatum> yyyyMMdd.
+
+    The vehicles export is the one place the two profile versions disagree: 9.3.0 gives it a
+    layout of its own, NeTEx_<domein>_<partitie>_vehicles_<pubdatum>_<eigen info>, while 9.4.0
+    folds it into the pattern above by writing 'vehicles' in <partitie>. Operators publish both,
+    so `vehicles` accepts either -- and neither carries an ingangsdatum, because a vehicles export
+    has no ValidBetween to agree with. Whatever sits in that slot is then eigen info.
+    """
+    problems: list[str] = []
+    stem = name
+    if stem.lower().endswith(".gz"):
+        stem = stem[:-3]
+    elif stem.lower().endswith(".zip"):
+        stem = stem[:-4]
+        problems.append("de levering is niet per bestand gzip-gecomprimeerd (.xml.gz)")
+    else:
+        problems.append("de levering is niet gzip-gecomprimeerd (.gz)")
+    if stem.lower().endswith(".xml"):
+        stem = stem[:-4]
+    # TEST_ marks NDOV's test material, not part of the name the section describes.
+    body = stem[5:] if stem.upper().startswith("TEST_") else stem
+
+    parts = body.split("_")
+    if parts[0] != "NeTEx":
+        # "Bestandsnamen zijn altijd hoofdlettergevoelig", so this is exact.
+        problems.append(f"de naam begint niet met 'NeTEx' maar met '{parts[0]}'")
+        return DeliveryName(stem, problems=tuple(problems))
+
+    rest = parts[1:]
+    if vehicles and len(rest) > 3 and rest[2] == "vehicles":
+        domain, partition, published = rest[0], rest[1], rest[3]      # 9.3.0 layout
+    else:
+        domain = rest[0] if rest else None
+        partition = rest[1] if len(rest) > 1 else None
+        published = rest[2] if len(rest) > 2 else None
+    valid_from = None if vehicles or len(rest) <= 3 else rest[3]
+
+    if partition is None or published is None:
+        wanted = "NeTEx_<domein>_<partitie>_<pubdatum>" + ("" if vehicles else "_<ingangsdatum>")
+        problems.append(f"de naam heeft {len(parts)} delen, verwacht ten minste {wanted}")
+    elif not vehicles and valid_from is None:
+        problems.append("de naam mist <ingangsdatum>, verwacht "
+                        "NeTEx_<domein>_<partitie>_<pubdatum>_<ingangsdatum>[_<eigen info>]")
+    if published is not None:
+        problems += _date_problem("pubdatum", published, _PUBDATUM, "yyyyMMdd of yyyyMMddTHHmmss")
+    if valid_from is not None:
+        problems += _date_problem("ingangsdatum", valid_from, _INGANGSDATUM, "yyyyMMdd")
+    return DeliveryName(stem, domain, partition, published, valid_from, tuple(problems))
 
 
 def latest_per_delivery(files: list[Path]) -> list[Path]:

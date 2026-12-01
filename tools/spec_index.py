@@ -94,6 +94,8 @@ DERIVED = {
     # getal (reeks cijfers)".
     "CompositeFrame.Frameversie": "Bepaling van geldigheden",
     "Levering.Profielversie": "Versie-attribuut",
+    "Levering.Bestandsnaam": "Bestandsnamen",
+    "Levering.Bestandsdatums": "Bestandsnamen",
 }
 
 

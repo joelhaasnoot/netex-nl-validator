@@ -15,6 +15,18 @@ from netex_nl_validator.validate import Options, validate_path
 
 from .conftest import FROM, TO, VALID_DRG, _d, run, variant
 
+# hoofdstuk 9.1 applied to the fixture: NeTEx_<domein>_<partitie>_<pubdatum>_<ingangsdatum>,
+# with the dates VALID_DRG actually carries (PublicationTimestamp 2026-01-01, validity FROM).
+CONFORMING = f"NeTEx_TST_TST_20260101_{FROM:%Y%m%d}"
+
+
+def named(tmp_path, stem: str, xml: str = VALID_DRG, suffix: str = ".xml.gz"):
+    """Validate `xml` published under `stem`, the way NDOV would publish it."""
+    path = tmp_path / f"{stem}{suffix}"
+    path.write_bytes(gzip.compress(xml.encode()))
+    (report,) = validate_path(str(path), Options(xsd=None))
+    return report
+
 
 def rules_hit(report) -> set[str]:
     return set(report.results)
@@ -270,16 +282,19 @@ def test_netex_layer_still_catches_real_breakage():
 
 
 def test_reads_gzip_and_zip(tmp_path):
-    gz = tmp_path / "levering.xml.gz"
+    # A name that follows hoofdstuk 9.1, so this stays a test about reading archives.
+    gz = tmp_path / f"{CONFORMING}.xml.gz"
     gz.write_bytes(gzip.compress(VALID_DRG.encode()))
-    zp = tmp_path / "levering.zip"
+    zp = tmp_path / f"{CONFORMING}.zip"
     with zipfile.ZipFile(zp, "w") as zf:
         zf.writestr("a.xml", VALID_DRG)
         zf.writestr("b.xml", "<niet-well-formed>")
         zf.writestr("leesmij.txt", "genegeerd")
     (r_gz,) = validate_path(str(gz), Options(xsd=None))
     assert r_gz.fatal is None and not r_gz.errors and r_gz.size_bytes == len(VALID_DRG.encode())
-    r_a, r_b = validate_path(str(zp), Options(xsd=None))
+    # A .zip is itself a departure from the profile, which asks for gzip per file; that is
+    # Levering.Bestandsnaam's business, not this test's.
+    r_a, r_b = validate_path(str(zp), Options(xsd=None, skip={"Levering.Bestandsnaam"}))
     assert r_a.member == "a.xml" and not r_a.errors
     assert r_b.member == "b.xml" and r_b.fatal
 
@@ -853,3 +868,65 @@ def test_prune_removes_only_what_is_no_longer_published(tmp_path):
     assert (tmp_path / "arr/NeTEx_ARR_A.xml.gz").exists()
     assert (tmp_path / "notes.txt").exists()                   # only NeTEx documents are pruned
     assert fetch.stale(tmp_path, published) == []
+
+
+def test_an_impossible_date_in_the_filename_is_an_error(tmp_path):
+    """NDOV published NeTEx_WPD_WPD_20261130_20261131.xml.gz: there is no 31 November."""
+    report = named(tmp_path, "NeTEx_TST_TST_20260101_20261131")
+    hit = report.results["DRG.Levering.Bestandsnaam"]
+    assert hit.severity == "error"
+    assert "ingangsdatum '20261131' is geen bestaande datum" in hit.samples[0].message
+    # The date never parses, so there is nothing to compare it with: one finding, not two.
+    assert "DRG.Levering.Bestandsdatums" not in report.results
+
+
+def test_a_filename_following_the_profile_is_quiet(tmp_path):
+    report = named(tmp_path, CONFORMING)
+    assert not [k for k in report.results if k.startswith("DRG.Levering.Bestand")], report.results
+
+
+def test_a_filename_date_that_contradicts_the_document_is_an_error(tmp_path):
+    report = named(tmp_path, f"NeTEx_TST_TST_20260102_{FROM:%Y%m%d}")
+    hit = report.results["DRG.Levering.Bestandsdatums"]
+    assert hit.severity == "error"
+    assert "pubdatum 2026-01-02 wijkt af van PublicationTimestamp 2026-01-01" in hit.samples[0].message
+
+
+def test_swapped_filename_dates_are_reported_as_a_swap(tmp_path):
+    """MLN and OVCN publish <ingangsdatum>_<pubdatum>; saying so beats two separate differences."""
+    report = named(tmp_path, f"NeTEx_TST_TST_{FROM:%Y%m%d}_20260101")
+    hit = report.results["DRG.Levering.Bestandsdatums"]
+    assert hit.count == 1
+    assert "pubdatum en ingangsdatum staan verwisseld" in hit.samples[0].message
+
+
+def test_an_ingangsdatum_must_be_yyyymmdd(tmp_path):
+    report = named(tmp_path, f"NeTEx_TST_TST_20260101_{FROM.isoformat()}")
+    assert "volgt niet het patroon yyyyMMdd" in \
+        report.results["DRG.Levering.Bestandsnaam"].samples[0].message
+
+
+def test_a_vehicles_export_needs_no_ingangsdatum(tmp_path):
+    """9.3.0 and 9.4.0 lay the vehicles export out differently, and neither names a validity."""
+    veh = VALID_DRG.replace("NL_TT_BASELINE", "NL_VEHICLES")
+    for stem in ("NeTEx_TST_TST_vehicles_20260101",        # 9.3.0
+                 "NeTEx_TST_vehicles_20260101_26001"):     # 9.4.0
+        report = named(tmp_path, stem, veh)
+        assert report.profiles == ["VEH"]
+        assert not [k for k in report.results if k.startswith("VEH.Levering.Bestand")], \
+            (stem, report.results)
+
+
+def test_central_exports_are_left_out_of_the_filename_rules(tmp_path):
+    """BISON/DOVA exports are the REF profile and follow a convention of their own."""
+    report = named(tmp_path, "NeTEx_DOVA_epiap_2026-11-24",
+                   VALID_DRG.replace("NL_TT_BASELINE", "NL_IETS_ANDERS"))
+    assert report.profiles == ["REF"]
+    assert not [k for k in report.results if "Bestand" in k], report.results
+
+
+def test_a_delivery_published_on_its_start_date_is_not_a_swap(tmp_path):
+    """ARR publishes NeTEx_ARR_NL_20260918_20260918: both dates equal, nothing swapped."""
+    same = VALID_DRG.replace("2026-01-01T00:00:00Z", f"{FROM.isoformat()}T00:00:00Z")
+    report = named(tmp_path, f"NeTEx_TST_TST_{FROM:%Y%m%d}_{FROM:%Y%m%d}", same)
+    assert "DRG.Levering.Bestandsdatums" not in report.results, report.results
