@@ -235,7 +235,10 @@ def main(argv: list[str] | None = None) -> int:
                     help="only run rules whose id starts with PREFIX (repeatable), e.g. DRG.ServiceFrame")
     ap.add_argument("--skip", action="append", default=[], metavar="PREFIX",
                     help="skip rules whose id starts with PREFIX (repeatable); 'XSD' skips schema validation")
-    ap.add_argument("--samples", type=int, default=3, help="example violations shown per rule (default 3)")
+    ap.add_argument("--samples", type=int, default=3,
+                    help="example violations kept per rule per file, with line number and element "
+                         "id: printed in the text report and listed in full on each finding "
+                         "class's page in the HTML report (default 3)")
     ap.add_argument("--format", choices=["text", "json", "jsonl", "html"], default="text")
     ap.add_argument("--html", type=Path, metavar="DIR",
                     help="additionally write an HTML report to this folder: an index scoring each data "

@@ -23,8 +23,11 @@ It validates in two layers:
    natively in Python rather than by running the Schematron (see
    [Why not run the Schematron?](#why-not-run-the-schematron)).
 
-Violations are **aggregated per rule per file**: you get a count and a few example locations
-(line number and element id) instead of a million-line log.
+Violations are **aggregated per rule per file**: you get a count and a list of example locations
+(line number and element id) instead of a million-line log. The counts are always complete;
+`--samples` says how many locations are kept per rule per file, and the report gives every one of
+them its own row on that finding class's page — see [Reading all of one
+finding](#reading-all-of-one-finding).
 
 ## Usage
 
@@ -54,11 +57,31 @@ Useful options:
 | `--reference PATH` / `--no-reference` | central lists used to resolve references (default: `enum/` and `epiap/` next to the data) |
 | `--stop-register PATH` / `--no-stop-register` | the TMI8 `ExportCHB` read for quay and stop place statuses (default: `data-reference/haltes` beside the data) |
 | `--format text\|json\|jsonl`, `-o`, `--json PATH` | output format and destination |
-| `--samples N` | example violations kept per rule (default 3) |
+| `--samples N` | example violations kept per rule per file, with line number and element id (default 3; the nightly keeps 50) |
 | `--list-rules` | print every implemented rule (profile-scoped id, severity, title) and exit |
 | `--low-memory` | ~1/3 less memory per document, at the cost of line numbers beyond 65535 (see Performance) |
 
 The exit code is 1 if any document has errors, otherwise 0.
+
+## Reading all of one finding
+
+The report has a page per finding class — every file the class fires in, worst first — and that
+page now carries the findings themselves, not just a count per file: one group per delivery,
+anchored on that delivery, listing every example the run kept with its line number, element id and
+message. The filter at the top of the page works on it, by file, by organisation, or by element
+id, and filtering on a file keeps that file's whole group. A document page prints the first three
+examples of each class it fires and links to the rest (*alle N voorbeelden*), which lands on that
+document's group on the class page.
+
+What "all" means is `--samples`: the counts are complete, the locations are the first N per rule
+per file. The nightly keeps **50** (`SAMPLES`, or `netex-nl-nightly --samples`), which is enough
+to work from and keeps `findings.json` in the tens of megabytes; the busiest class page is then
+about a megabyte of very repetitive rows, some 5% of that over gzip, which the nginx config
+switches on. For a single class in a single delivery there is no bound worth keeping:
+
+```bash
+uv run netex-nl-validate data/qbuzz --rule DRG.Algemeen.Referenties --samples 100000 --html report
+```
 
 ## Performance
 
@@ -263,6 +286,7 @@ schedule.
 | `RUN_ON_START` | `0` | `1` also validates immediately when the container starts |
 | `NETEX_MAX_MB` | `60` | documents above this skip the official NeTEx schema (see Performance) |
 | `KEEP_RUNS` | `14` | dated report folders to keep |
+| `SAMPLES` | `50` | example findings kept per rule per file, listed in full per finding class |
 | `JOBS` | from CPU and free memory | worker processes |
 
 `docker run --rm -v netex-data:/data -v ./reports:/reports netex-nl-validator once` does a single
@@ -287,7 +311,8 @@ netex_nl_validator/
   specindex.py      rule -> specification paragraph, per profile version
   specindex.json    that index, built from specs/ by tools/spec_index.py
   htmlreport.py     the report site: scores per data owner, one page per document and
-                    one per finding class listing the files it affects
+                    one per finding class, listing the files it affects and every
+                    finding of that class the run kept
   rules/            profile rules, one module per frame group
   schemas/netex/    official CEN NeTEx schema (1.1, 1.2) -- the default XSD layer
 tools/spec_index.py builds specindex.json from the PDFs in specs/ (needs pdftotext)

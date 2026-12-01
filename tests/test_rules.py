@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import gzip
+import html
 import io
 import itertools
 import os
@@ -503,6 +504,50 @@ def test_a_finding_class_links_to_the_files_it_affects(tmp_path):
         assert f'id="{finding.anchor}"' in detail                  # the anchor exists
         assert f'href="../{finding.page}"' in detail               # and leads back
     assert "regel 7" in page and "Via Name" in page                # the first sample, per file
+
+
+def test_a_finding_class_lists_every_example_it_kept(tmp_path):
+    """A class's page is where you read all of its findings, not just one per file."""
+    from netex_nl_validator import htmlreport
+
+    def delivery(path: str, count: int, kept: int) -> dict:
+        return {"file": path, "profiles": ["DRG"], "declared_versions": ["9.3.0"],
+                "location_system": "EPSG:28992", "schemas": ["NeTEx 2.0"],
+                "size_bytes": 1024 * 1024, "seconds": 0.5, "fatal": None,
+                "results": [{"rule": "DRG.ServiceFrame.Via.A", "severity": "error", "count": count,
+                             "samples": [{"line": 100 + i, "id": f"NL:X:Via:{i}",
+                                          "message": f"Via Name 'via {i}'"} for i in range(kept)]}]}
+
+    payload = {"elapsed_seconds": 1.0, "documents": [
+        delivery("data/ebs/NeTEx_EBS_ZW_20261125.xml.gz", 2, 2),
+        delivery("data/wsf/NeTEx_WSF_WSF_20260905.xml.gz", 4000, 50)]}
+    corpus = htmlreport.build([payload])
+    (finding,) = corpus.rules
+    assert finding.count == 4002 and finding.kept == 52
+
+    site = tmp_path / "site"
+    htmlreport.write_site(corpus, site)
+    page = (site / finding.page).read_text(encoding="utf-8")
+    ebs = next(d for d in corpus.documents if d.owner == "EBS")
+    wsf = next(d for d in corpus.documents if d.owner == "WSF")
+
+    # Every kept example is on the page, with its line number and its element id.
+    for i in range(50):
+        assert html.escape(f"Via Name 'via {i}'") in page and f"NL:X:Via:{i}" in page
+    assert page.count("NL:X:Via:0") == 2                       # one per document
+    # Each document's examples are a group of their own, anchored and honest about the total.
+    assert f'id="{ebs.anchor}"' in page and f'id="{wsf.anchor}"' in page
+    num = htmlreport._num
+    assert "alle 2 voorkomens" in page                       # EBS: the count fits in the examples
+    assert f"de eerste 50 van {num(4000)} voorkomens" in page   # WSF: it does not
+    assert num(4002) in page                                    # the class total stays complete
+
+    # A document page prints the first few and links to the rest, anchored at its own group.
+    detail = (site / wsf.page).read_text(encoding="utf-8")
+    assert detail.count('<span class="msg">') == htmlreport.INLINE_SAMPLES
+    assert f'href="../{finding.page}#{wsf.anchor}">alle 50 voorbeelden' in detail
+    # Both of EBS's findings are already printed on its own page, so it links to no more.
+    assert "voorbeelden</a>" not in (site / ebs.page).read_text(encoding="utf-8")
 
 
 def test_nightly_pipeline_writes_a_site(tmp_path):
