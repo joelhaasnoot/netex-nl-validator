@@ -91,6 +91,7 @@ DERIVED = {
     # PassengerStopAssignment". Whether that code is still in use is what these rules add.
     "Algemeen.Haltestatus.A": "ScheduledStopPoints en TimingPoints",
     "Algemeen.Haltestatus.B": "ScheduledStopPoints en TimingPoints",
+    "Algemeen.Haltestatus.C": "ScheduledStopPoints en TimingPoints",
     "Algemeen.Uniekheid": "Identifiers",
     "Algemeen.Referenties": "Verwijzingen",
     "Algemeen.Elementidentificatie.A": "Identifiers",

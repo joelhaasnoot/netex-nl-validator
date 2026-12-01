@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import re
+from datetime import date
 
 from lxml import etree
 
 from ..context import GML, N, NL_BOUNDS, FrameContext, parse_pos, parse_poslist
 from ..model import WARNING
-from ..reference import codespace
+from ..reference import PLANNED, codespace
 
 G_POS = "{%s}pos" % GML
 G_POSLIST = "{%s}posList" % GML
@@ -218,6 +219,96 @@ def stop_is_out_of_use(ctx: FrameContext, report):
     """
     for el, entry in _withdrawn(ctx, "outofuse"):
         report(el, _stop_message(el, entry, "dat buiten gebruik is"))
+
+
+def _planned_stop_points(ctx: FrameContext) -> dict[str, list]:
+    """ScheduledStopPoint -> the QuayRefs assigning it a quay the register has not opened yet."""
+    status = ctx.doc.stop_status
+    if not status:
+        return {}
+    out: dict[str, list] = {}
+    for psa in ctx.all("PassengerStopAssignment") + ctx.all("FlexibleStopAssignment"):
+        quay, point = psa.find(N + "QuayRef"), psa.find(N + "ScheduledStopPointRef")
+        if quay is None or point is None:
+            continue
+        entry = status.get(quay.get("ref"))
+        if entry is None or entry.status != PLANNED or entry.effective is None:
+            continue
+        # As for a withdrawn stop: an opening date the register moved after the delivery was
+        # published was not knowable when it was published.
+        if (ctx.published is not None and entry.changed is not None
+                and entry.changed > ctx.published):
+            continue
+        out.setdefault(point.get("ref"), []).append((quay, entry))
+    return out
+
+
+def _first_service_day(ctx: FrameContext, wanted: set[str]) -> dict[str, date]:
+    """The first day a ServiceJourney of this frame calls at each of `wanted`.
+
+    The journeys, not the delivery's ValidBetween: a delivery that spans the timetable change
+    starts weeks before the stops that open with it, and its journeys calling there start on the
+    change date. Over the corpus, ValidBetween reports 109 of these and 107 of them are wrong.
+    DeadRunJourneyPatterns are left out, since a dead run carries nobody to the stop.
+    """
+    # The day-bit calendar lives with the timetable rules. Imported here rather than at module
+    # level, where it would load timetable.py before general.py and reorder rule registration.
+    from .timetable import _calendar
+
+    by_pattern: dict[str, set[str]] = {}
+    for jp in ctx.all("ServiceJourneyPattern"):
+        calls = {r.get("ref") for r in jp.iterfind(
+            f"{N}pointsInSequence/{N}StopPointInJourneyPattern/{N}ScheduledStopPointRef")
+            if r.get("ref") in wanted}
+        if calls:
+            by_pattern[jp.get("id")] = calls
+    if not by_pattern:
+        return {}
+    cal = _calendar(ctx)
+    masks: dict[str, int] = {}
+    for sj in ctx.all("ServiceJourney"):
+        pattern = sj.find(N + "ServiceJourneyPatternRef")
+        calls = by_pattern.get(pattern.get("ref")) if pattern is not None else None
+        if not calls:
+            continue
+        mask = cal.effective(sj)
+        if mask:
+            for point in calls:
+                masks[point] = masks.get(point, 0) | mask
+    return {point: cal.first_day(mask) for point, mask in masks.items()}
+
+
+@rule("Algemeen.Haltestatus.C", "Halte is nog niet in gebruik", TIMETABLE, source=OPENOV)
+def stop_not_yet_in_use(ctx: FrameContext, report):
+    """A delivery calls at a quay on days before the one the register opens it.
+
+    The counterpart of .A and .B, and the one case where the status alone decides nothing: all 500
+    planned quays carry the date they come into use, 213 of them still ahead, and nearly all of
+    those open on the December timetable change. A delivery that spans that change legitimately
+    carries them -- ARR's national export is valid from 27 November and points at 107 -- so what
+    makes it a defect is not the reference but the day: the stop is served before it exists.
+
+    That takes the days the journeys calling there actually run, which is why this rule walks
+    QuayRef -> ScheduledStopPoint -> StopPointInJourneyPattern -> pattern -> ServiceJourney and
+    unions the AvailabilityCondition day bits. The walk is skipped unless the delivery points at a
+    planned quay at all, which almost none do.
+
+    A stop no journey calls at, or whose journeys have no operating day, is left alone: there is no
+    day to compare, and a delivery whose calendar says nothing is reported by the calendar rules.
+    """
+    planned = _planned_stop_points(ctx)
+    if not planned:
+        return
+    served = _first_service_day(ctx, set(planned))
+    for point, assignments in planned.items():
+        first = served.get(point)
+        if first is None:
+            continue
+        for quay, entry in assignments:
+            if first < entry.effective:
+                report(quay, f"QuayRef verwijst naar '{quay.get('ref')}', dat volgens het CHB pas "
+                             f"vanaf {entry.effective.isoformat()} in gebruik is, terwijl deze "
+                             f"levering er al op {first.isoformat()} haltert")
 
 
 def _is_dova(value: str | None) -> bool:

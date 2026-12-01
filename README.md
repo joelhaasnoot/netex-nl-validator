@@ -205,22 +205,33 @@ and several are ambiguous. These are the choices made here:
   EPIAP does not, and resolving against both would hide a reference to a stop the NeTEx register
   never published. The TMI8 export is read for one thing of its own: the stop statuses
   (`Algemeen.Haltestatus`, below), which EPIAP does not carry.
-* **Withdrawn stops** (`Algemeen.Haltestatus.A/B`, not numbered spec rules). §6.1 makes a
+* **Stops not in service** (`Algemeen.Haltestatus.A/B/C`, not numbered spec rules). §6.1 makes a
   passenger stop a point "waarvoor een QuayCode bekend is in het CHB", coupled in a
   `PassengerStopAssignment`, but says nothing about that code still being in use. The register
   does: a quay is `available`, `plan`, `outofuse` or `expired`, a stop place `available`,
   `adapted` or `expired`. A delivery pointing at an `expired` stop is an **error** (`.A`) -- it is
   not coming back -- and at an `outofuse` one a **warning** (`.B`), because the register does not
   say for how long: that covers a stop closed for roadworks as well as one abandoned years ago.
-  `plan` is not reported; a delivery that starts later may legitimately carry a quay that is not
-  in use yet. The statuses exist only in the TMI8 `ExportCHB`, so the rules say nothing unless it
-  is mirrored (`--fetch-reference`, or `--stop-register`). An expired stop is also absent from
+  A `plan` quay -- built or planned, not in use yet -- is an **error** (`.C`) only when the
+  delivery calls there *before* the day the register opens it, which takes the days the journeys
+  calling at that stop actually run: all 500 planned quays carry their opening date, 213 of them
+  still ahead and nearly all on the December timetable change, and a delivery that spans that
+  change legitimately carries them. ARR's national export is valid from 27 November and points at
+  107 of them; judged by its `ValidBetween` all 107 would be reported, judged by the days service
+  calls there exactly 2 are -- quays that open on 13 December under an `AvailabilityCondition` that
+  runs 27 November to 12 December. So `.C` walks `QuayRef` -> `ScheduledStopPoint` ->
+  `StopPointInJourneyPattern` -> pattern -> `ServiceJourney` and unions the day bits, skipping the
+  walk entirely unless the delivery points at a planned quay. A stop no journey calls at, or whose
+  journeys have no operating day, is left to the calendar rules. The statuses exist only in the
+  TMI8 `ExportCHB`, so the rules say nothing unless it is mirrored (`--fetch-reference`, or
+  `--stop-register`). An expired stop is also absent from
   EPIAP, so `Algemeen.Referenties` reports the same reference as an unknown id; that is left as it
   is, since "the stop was withdrawn, and when" is what an operator can act on. A status counts
   only over the period the delivery is for: the register must have recorded it no later than
   publication -- it says what a status is *now*, and a delivery published before the status last
   changed was right when it was published -- and it must take effect no later than the last day
-  the delivery is valid, since a stop that goes out of use after that is in service throughout it.
+  the delivery is valid, since a stop that goes out of use after that is in service throughout it
+  (for `.C`, that the register did not move the opening date after publication).
   Three quays in the register go out of use on 13 December 2026 and 12 April 2027. The register's
   dates are read in Amsterdam time: it writes instants in UTC, so local midnight on 13 December
   is `2026-12-12T23:00:00Z`, and the date part alone is a day early.

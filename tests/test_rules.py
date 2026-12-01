@@ -1007,7 +1007,9 @@ CHB_EXPORT = """<?xml version='1.0' encoding='UTF-8'?>
     <ns1:quay>
      <ns1:ID>NL:CHB:Quay:1003</ns1:ID>
      <ns1:quaystatusdata>
+      <ns1:validfrom>2026-12-12T23:00:00Z</ns1:validfrom>
       <ns1:quaystatus>plan</ns1:quaystatus>
+      <ns1:mutationdate>2026-02-18T12:45:42Z</ns1:mutationdate>
      </ns1:quaystatusdata>
     </ns1:quay>
     <ns1:quay>
@@ -1108,12 +1110,16 @@ def test_stop_statuses_come_from_the_tmi8_export(tmp_path):
     status = reference.load_stop_status([haltes], quiet=True)
     assert {i: s.status for i, s in status.items()} == {
         "NL:CHB:Quay:1002": "outofuse",
+        # 'plan' is kept for Haltestatus.C, which needs the day it comes into use; 'available' and
+        # 'adapted' are a stop in service and are left out.
+        "NL:CHB:Quay:1003": "plan",
         "NL:CHB:Quay:1004": "expired",
         "NL:CHB:Quay:1005": "outofuse",
         "NL:CHB:StopPlace:lwrsgv": "expired",
         # A delivery may spell a stop place the way EPIAP does, behind the same prefix.
         "NL:CHB:StopPlace:NL:S:lwrsgv": "expired",
     }
+    assert status["NL:CHB:Quay:1003"].effective == date(2026, 12, 13)
     assert status["NL:CHB:Quay:1002"].changed == date(2025, 3, 4)
     assert status["NL:CHB:Quay:1004"].changed is None
     # When the status takes effect, which for Quay:1005 is still ahead. The register writes that
@@ -1127,6 +1133,60 @@ def test_stop_statuses_come_from_the_tmi8_export(tmp_path):
     old.write_bytes(gzip.compress(CHB_EXPORT.replace("outofuse", "expired").encode()))
     os.utime(old, (0, 0))
     assert reference.load_stop_status([haltes], quiet=True)["NL:CHB:Quay:1002"].status == "outofuse"
+
+
+def test_a_planned_quay_is_a_finding_only_once_service_calls_there_too_early():
+    """VALID_DRG serves both its stops from the first day of the window."""
+    from netex_nl_validator import reference
+
+    rule = "DRG.Algemeen.Haltestatus.C"
+    reference.set_stop_status(_withdrawn(**{"NL:CHB:Quay:1001": ("plan", None, FROM)}))
+    assert rule not in rules_hit(run(VALID_DRG)), "served on the day it opens is in service"
+
+    reference.set_stop_status(_withdrawn(**{"NL:CHB:Quay:1001": ("plan", None, FROM + timedelta(days=1))}))
+    report = run(VALID_DRG)
+    assert report.results[rule].count == 1
+    assert report.results[rule].severity == "error"
+    message = report.results[rule].samples[0].message
+    assert f"vanaf {(FROM + timedelta(days=1)).isoformat()} in gebruik" in message
+    assert f"al op {FROM.isoformat()} haltert" in message
+
+    # Without the day the quay opens there is nothing to compare it with.
+    reference.set_stop_status(_withdrawn(**{"NL:CHB:Quay:1001": ("plan", None, None)}))
+    assert rule not in rules_hit(run(VALID_DRG))
+
+
+def test_a_planned_quay_is_judged_by_its_journeys_not_by_the_delivery_window():
+    """The distinction the rule exists for, and the one ValidBetween gets wrong 107 times.
+
+    A delivery that spans the timetable change starts weeks before the stops that open with it.
+    Here every journey is moved into the second half of the window, so the delivery still starts
+    on FROM while the stop is first served five days later.
+    """
+    from netex_nl_validator import reference
+
+    rule = "DRG.Algemeen.Haltestatus.C"
+    later = VALID_DRG.replace('ref="NL:TST:AvailabilityCondition:1"',
+                              'ref="NL:TST:AvailabilityCondition:2"')
+    assert later != VALID_DRG
+
+    # Opens three days into the window: before the journeys run, after the delivery starts.
+    reference.set_stop_status(_withdrawn(**{"NL:CHB:Quay:1001": ("plan", None, FROM + timedelta(days=3))}))
+    assert rule not in rules_hit(run(later)), "ValidBetween would report this; the journeys do not"
+    # Opens a day after service there begins, which is a day of service at a stop that is not open.
+    reference.set_stop_status(_withdrawn(**{"NL:CHB:Quay:1001": ("plan", None, FROM + timedelta(days=6))}))
+    assert rule in rules_hit(run(later))
+
+
+def test_a_planned_quay_opened_after_publication_is_not_held_against_the_delivery():
+    """An opening date the register moved after publication was not knowable then."""
+    from netex_nl_validator import reference
+
+    rule = "DRG.Algemeen.Haltestatus.C"
+    opens = FROM + timedelta(days=1)
+    reference.set_stop_status(_withdrawn(**{"NL:CHB:Quay:1001": ("plan", FROM, opens)}))
+    assert rule not in rules_hit(run(VALID_DRG, published=FROM - timedelta(days=1)))
+    assert rule in rules_hit(run(VALID_DRG, published=FROM))
 
 
 def test_register_dates_are_read_in_amsterdam_time():

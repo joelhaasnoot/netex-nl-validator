@@ -86,6 +86,13 @@
     "section": "6.1",
     "title": "ScheduledStopPoints en TimingPoints"
    },
+   "DRG.Algemeen.Haltestatus.C": {
+    "doc": "drg-9.3.0",
+    "page": 23,
+    "precision": "section",
+    "section": "6.1",
+    "title": "ScheduledStopPoints en TimingPoints"
+   },
    "DRG.Algemeen.LegeElementen": {
     "doc": "profiel-9.3.0",
     "page": 31,
@@ -692,6 +699,13 @@
     "title": "ScheduledStopPoints en TimingPoints"
    },
    "FLEX.Algemeen.Haltestatus.B": {
+    "doc": "drg-9.3.0",
+    "page": 23,
+    "precision": "section",
+    "section": "6.1",
+    "title": "ScheduledStopPoints en TimingPoints"
+   },
+   "FLEX.Algemeen.Haltestatus.C": {
     "doc": "drg-9.3.0",
     "page": 23,
     "precision": "section",
@@ -1397,6 +1411,13 @@
     "title": "ScheduledStopPoints en TimingPoints"
    },
    "DRG.Algemeen.Haltestatus.B": {
+    "doc": "drg-9.4.0",
+    "page": 27,
+    "precision": "section",
+    "section": "6.1",
+    "title": "ScheduledStopPoints en TimingPoints"
+   },
+   "DRG.Algemeen.Haltestatus.C": {
     "doc": "drg-9.4.0",
     "page": 27,
     "precision": "section",
@@ -2300,6 +2321,13 @@
     "title": "ScheduledStopPoints en TimingPoints"
    },
    "FLEX.Algemeen.Haltestatus.B": {
+    "doc": "drg-9.4.0",
+    "page": 27,
+    "precision": "section",
+    "section": "6.1",
+    "title": "ScheduledStopPoints en TimingPoints"
+   },
+   "FLEX.Algemeen.Haltestatus.C": {
     "doc": "drg-9.4.0",
     "page": 27,
     "precision": "section",
