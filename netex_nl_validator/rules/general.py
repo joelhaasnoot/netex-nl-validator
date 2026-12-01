@@ -142,6 +142,84 @@ def references_resolve(ctx: FrameContext, report):
                        f"voorkomt")
 
 
+# A delivery reaches the stop register through these two references. In practice it is always
+# QuayRef, from a PassengerStopAssignment: no delivery in the corpus names a StopPlace at all.
+_STOP_REFS = (N + "QuayRef", N + "StopPlaceRef")
+
+
+def _withdrawn(ctx: FrameContext, status: str):
+    """Refs to a quay or stop place the CHB gives `status` over the period the delivery covers.
+
+    A status has to be in effect on both sides of the delivery to be held against it.
+
+    Behind it: the register was recorded no later than publication. It says what a stop's status
+    is *now*; a delivery published before the register last touched that status was right when it
+    was published, and the mirror keeps a delivery for a year. mutationdate is only an upper bound
+    on when the stop was withdrawn -- the register carries no date for that -- so this gate is
+    conservative, letting a stale finding through late rather than early.
+
+    Ahead of it: the status takes effect no later than the end of the delivery's own validity. A
+    stop that goes out of use after the last day the delivery is for is in service throughout it,
+    and saying otherwise would be wrong about the timetable as published. EBS has the case the
+    other way round -- NeTEx_EBS_ZW_20261125T114800_20261213_20270220 calls at a quay that goes
+    out of use on 13 December, the day that delivery starts -- which is exactly a finding.
+    """
+    withdrawn = ctx.doc.stop_status
+    if not withdrawn:
+        return                      # register not mirrored: nothing to say
+    until = ctx.valid_to or ctx.valid_from or ctx.published
+    for el in ctx.with_ref:
+        if el.tag not in _STOP_REFS:
+            continue
+        entry = withdrawn.get(el.get("ref"))
+        if entry is None or entry.status != status:
+            continue
+        if (ctx.published is not None and entry.changed is not None
+                and entry.changed > ctx.published):
+            continue
+        if until is not None and entry.effective is not None and entry.effective > until:
+            continue
+        yield el, entry
+
+
+def _stop_message(el: etree._Element, entry, verdict: str) -> str:
+    when = f", bijgewerkt {entry.changed.isoformat()}" if entry.changed else ""
+    return (f"{el.tag[len(N):]} verwijst naar '{el.get('ref')}', {verdict} in het CHB "
+            f"(status '{entry.status}'{when})")
+
+
+@rule("Algemeen.Haltestatus.A", "Halte is opgeheven in het CHB", TIMETABLE, source=OPENOV)
+def stop_is_expired(ctx: FrameContext, report):
+    """A delivery sends passengers to a quay or stop place the register has withdrawn.
+
+    Hoofdstuk 6.1 makes a passenger stop a point "waarvoor een QuayCode bekend is in het CHB",
+    coupled in a PassengerStopAssignment. The profile does not say the code must still be in use,
+    which is why this is an OpenOV rule -- but an expired stop is not coming back, and a timetable
+    that still calls there is telling the traveller to wait somewhere that no longer exists.
+
+    An expired stop is also absent from EPIAP, so Algemeen.Referenties reports the same reference
+    as an id it cannot resolve. That rule is left as it is on purpose: it says the id is unknown,
+    this one says the stop was withdrawn and when, and the second is what an operator can act on.
+    """
+    for el, entry in _withdrawn(ctx, "expired"):
+        report(el, _stop_message(el, entry, "dat is opgeheven"))
+
+
+@rule("Algemeen.Haltestatus.B", "Halte is buiten gebruik in het CHB", TIMETABLE, WARNING,
+      source=OPENOV)
+def stop_is_out_of_use(ctx: FrameContext, report):
+    """A delivery calls at a quay the register has marked out of use.
+
+    Unlike an expired stop this one resolves: EPIAP publishes all 3 251 of them, so nothing in the
+    delivery looks wrong until the status is read. A warning rather than an error, because the
+    register does not say for how long: out of use covers a stop closed for roadworks as well as
+    one abandoned years ago, and a delivery may legitimately carry it for a period in which it is
+    back in service. What it cannot be is unnoticed -- every operator in the corpus has a few.
+    """
+    for el, entry in _withdrawn(ctx, "outofuse"):
+        report(el, _stop_message(el, entry, "dat buiten gebruik is"))
+
+
 def _is_dova(value: str | None) -> bool:
     return bool(value) and value.startswith("NL:DOVA:")
 

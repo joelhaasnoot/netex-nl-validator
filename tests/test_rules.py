@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import gzip
+import html
 import io
 import itertools
 import os
@@ -505,6 +506,50 @@ def test_a_finding_class_links_to_the_files_it_affects(tmp_path):
     assert "regel 7" in page and "Via Name" in page                # the first sample, per file
 
 
+def test_a_finding_class_lists_every_example_it_kept(tmp_path):
+    """A class's page is where you read all of its findings, not just one per file."""
+    from netex_nl_validator import htmlreport
+
+    def delivery(path: str, count: int, kept: int) -> dict:
+        return {"file": path, "profiles": ["DRG"], "declared_versions": ["9.3.0"],
+                "location_system": "EPSG:28992", "schemas": ["NeTEx 2.0"],
+                "size_bytes": 1024 * 1024, "seconds": 0.5, "fatal": None,
+                "results": [{"rule": "DRG.ServiceFrame.Via.A", "severity": "error", "count": count,
+                             "samples": [{"line": 100 + i, "id": f"NL:X:Via:{i}",
+                                          "message": f"Via Name 'via {i}'"} for i in range(kept)]}]}
+
+    payload = {"elapsed_seconds": 1.0, "documents": [
+        delivery("data/ebs/NeTEx_EBS_ZW_20261125.xml.gz", 2, 2),
+        delivery("data/wsf/NeTEx_WSF_WSF_20260905.xml.gz", 4000, 50)]}
+    corpus = htmlreport.build([payload])
+    (finding,) = corpus.rules
+    assert finding.count == 4002 and finding.kept == 52
+
+    site = tmp_path / "site"
+    htmlreport.write_site(corpus, site)
+    page = (site / finding.page).read_text(encoding="utf-8")
+    ebs = next(d for d in corpus.documents if d.owner == "EBS")
+    wsf = next(d for d in corpus.documents if d.owner == "WSF")
+
+    # Every kept example is on the page, with its line number and its element id.
+    for i in range(50):
+        assert html.escape(f"Via Name 'via {i}'") in page and f"NL:X:Via:{i}" in page
+    assert page.count("NL:X:Via:0") == 2                       # one per document
+    # Each document's examples are a group of their own, anchored and honest about the total.
+    assert f'id="{ebs.anchor}"' in page and f'id="{wsf.anchor}"' in page
+    num = htmlreport._num
+    assert "alle 2 voorkomens" in page                       # EBS: the count fits in the examples
+    assert f"de eerste 50 van {num(4000)} voorkomens" in page   # WSF: it does not
+    assert num(4002) in page                                    # the class total stays complete
+
+    # A document page prints the first few and links to the rest, anchored at its own group.
+    detail = (site / wsf.page).read_text(encoding="utf-8")
+    assert detail.count('<span class="msg">') == htmlreport.INLINE_SAMPLES
+    assert f'href="../{finding.page}#{wsf.anchor}">alle 50 voorbeelden' in detail
+    # Both of EBS's findings are already printed on its own page, so it links to no more.
+    assert "voorbeelden</a>" not in (site / ebs.page).read_text(encoding="utf-8")
+
+
 def test_nightly_pipeline_writes_a_site(tmp_path):
     from netex_nl_validator import pipeline
 
@@ -930,3 +975,185 @@ def test_a_delivery_published_on_its_start_date_is_not_a_swap(tmp_path):
     same = VALID_DRG.replace("2026-01-01T00:00:00Z", f"{FROM.isoformat()}T00:00:00Z")
     report = named(tmp_path, f"NeTEx_TST_TST_{FROM:%Y%m%d}_{FROM:%Y%m%d}", same)
     assert "DRG.Levering.Bestandsdatums" not in report.results, report.results
+
+
+# --- Algemeen.Haltestatus: a delivery that points at a stop the CHB has withdrawn -------------
+
+CHB_EXPORT = """<?xml version='1.0' encoding='UTF-8'?>
+<ns1:export xmlns:ns1="http://bison.connekt.nl/tmi8/chb/msg">
+ <ns1:stopplaces>
+  <ns1:stopplace placecode="NL:P:lwrsgv">
+   <ns1:ID>NL:CHB:StopPlace:lwrsgv</ns1:ID>
+   <ns1:stopplacecode>NL:S:lwrsgv</ns1:stopplacecode>
+   <ns1:stopplacestatusdata>
+    <ns1:stopplacestatus>expired</ns1:stopplacestatus>
+    <ns1:mutationdate>2024-09-16T15:08:58Z</ns1:mutationdate>
+   </ns1:stopplacestatusdata>
+   <ns1:quays>
+    <ns1:quay>
+     <ns1:ID>NL:CHB:Quay:1001</ns1:ID>
+     <ns1:quaystatusdata>
+      <ns1:quaystatus>available</ns1:quaystatus>
+      <ns1:mutationdate>2024-01-01T00:00:00Z</ns1:mutationdate>
+     </ns1:quaystatusdata>
+    </ns1:quay>
+    <ns1:quay>
+     <ns1:ID>NL:CHB:Quay:1002</ns1:ID>
+     <ns1:quaystatusdata>
+      <ns1:quaystatus>outofuse</ns1:quaystatus>
+      <ns1:mutationdate>2025-03-04T10:00:00Z</ns1:mutationdate>
+     </ns1:quaystatusdata>
+    </ns1:quay>
+    <ns1:quay>
+     <ns1:ID>NL:CHB:Quay:1003</ns1:ID>
+     <ns1:quaystatusdata>
+      <ns1:quaystatus>plan</ns1:quaystatus>
+     </ns1:quaystatusdata>
+    </ns1:quay>
+    <ns1:quay>
+     <ns1:ID>NL:CHB:Quay:1005</ns1:ID>
+     <ns1:quaystatusdata>
+      <ns1:validfrom>2027-04-11T22:00:00Z</ns1:validfrom>
+      <ns1:quaystatus>outofuse</ns1:quaystatus>
+      <ns1:mutationdate>2026-11-17T00:00:00Z</ns1:mutationdate>
+     </ns1:quaystatusdata>
+    </ns1:quay>
+    <ns1:quay>
+     <ns1:ID>NL:CHB:Quay:1004</ns1:ID>
+     <ns1:quaystatusdata>
+      <ns1:quaystatus>expired</ns1:quaystatus>
+     </ns1:quaystatusdata>
+    </ns1:quay>
+   </ns1:quays>
+  </ns1:stopplace>
+ </ns1:stopplaces>
+</ns1:export>
+"""
+
+
+def _withdrawn(**by_id):
+    """A stop status map as reference.load_stop_status would return it."""
+    from netex_nl_validator.reference import StopStatus
+    return {i: StopStatus(status, *dates) for i, (status, *dates) in by_id.items()}
+
+
+def test_withdrawn_stops_are_reported_per_status():
+    """An expired stop is an error, an out-of-use one a warning, and both name the status."""
+    from netex_nl_validator import reference
+
+    reference.set_stop_status({})
+    assert not {r for r in rules_hit(run(VALID_DRG)) if "Haltestatus" in r}, \
+        "without the register there is nothing to compare against"
+
+    reference.set_stop_status(_withdrawn(**{
+        "NL:CHB:Quay:1001": ("expired", date(2025, 1, 2)),
+        "NL:CHB:Quay:1002": ("outofuse", None),
+    }))
+    report = run(VALID_DRG)
+    expired = report.results["DRG.Algemeen.Haltestatus.A"]
+    out_of_use = report.results["DRG.Algemeen.Haltestatus.B"]
+    assert (expired.severity, out_of_use.severity) == ("error", "warning")
+    assert (expired.source, out_of_use.source) == ("openov", "openov")
+    assert expired.count == 1 and out_of_use.count == 1
+    assert "NL:CHB:Quay:1001" in expired.samples[0].message
+    assert "opgeheven" in expired.samples[0].message
+    assert "bijgewerkt 2025-01-02" in expired.samples[0].message
+    # No mutation date in the register: the finding stands, it just cannot say when.
+    assert "buiten gebruik" in out_of_use.samples[0].message
+    assert "bijgewerkt" not in out_of_use.samples[0].message
+
+
+def test_a_stop_withdrawn_after_publication_is_not_held_against_the_delivery():
+    """The register says what a status is now; a delivery is judged as of when NDOV published it."""
+    from netex_nl_validator import reference
+
+    reference.set_stop_status(_withdrawn(**{"NL:CHB:Quay:1001": ("expired", date(2026, 6, 1))}))
+    after = run(VALID_DRG, published=date(2026, 5, 1))
+    assert "DRG.Algemeen.Haltestatus.A" not in rules_hit(after)
+    before = run(VALID_DRG, published=date(2026, 7, 1))
+    assert "DRG.Algemeen.Haltestatus.A" in rules_hit(before)
+
+
+def test_a_stop_that_goes_out_of_use_after_the_delivery_is_in_service_throughout_it():
+    """A status is held against a delivery only over the period the delivery is for.
+
+    Three quays in the register go out of use in December 2026 and April 2027 and are in service
+    until then, so what the register says of them today is not true of a timetable that ends first.
+    """
+    from netex_nl_validator import reference
+
+    # VALID_DRG runs FROM .. TO; the quay goes out of use the day after it ends.
+    reference.set_stop_status(_withdrawn(**{
+        "NL:CHB:Quay:1001": ("outofuse", None, TO + timedelta(days=1)),
+    }))
+    assert "DRG.Algemeen.Haltestatus.B" not in rules_hit(run(VALID_DRG))
+
+    # The day before it ends: the delivery calls there while it is out of use.
+    reference.set_stop_status(_withdrawn(**{
+        "NL:CHB:Quay:1001": ("outofuse", None, TO - timedelta(days=1)),
+    }))
+    assert "DRG.Algemeen.Haltestatus.B" in rules_hit(run(VALID_DRG))
+
+
+def test_stop_statuses_come_from_the_tmi8_export(tmp_path):
+    """EPIAP carries no status, so the register is read in its own format -- and only it."""
+    from netex_nl_validator import reference
+
+    haltes = tmp_path / "haltes"
+    haltes.mkdir()
+    (haltes / "ExportCHB_2026-11-29.xml.gz").write_bytes(gzip.compress(CHB_EXPORT.encode()))
+    # A NeTEx document in the same folder is not the register and must not be parsed for statuses.
+    (haltes / "NeTEx_DOVA_epiap_2026-11-24.xml.gz").write_bytes(gzip.compress(VALID_DRG.encode()))
+
+    status = reference.load_stop_status([haltes], quiet=True)
+    assert {i: s.status for i, s in status.items()} == {
+        "NL:CHB:Quay:1002": "outofuse",
+        "NL:CHB:Quay:1004": "expired",
+        "NL:CHB:Quay:1005": "outofuse",
+        "NL:CHB:StopPlace:lwrsgv": "expired",
+        # A delivery may spell a stop place the way EPIAP does, behind the same prefix.
+        "NL:CHB:StopPlace:NL:S:lwrsgv": "expired",
+    }
+    assert status["NL:CHB:Quay:1002"].changed == date(2025, 3, 4)
+    assert status["NL:CHB:Quay:1004"].changed is None
+    # When the status takes effect, which for Quay:1005 is still ahead. The register writes that
+    # as an instant in UTC -- 2027-04-11T22:00:00Z is local midnight on the 12th -- so reading the
+    # date part alone would be a day early.
+    assert status["NL:CHB:Quay:1005"].effective == date(2027, 4, 12)
+    assert status["NL:CHB:Quay:1002"].effective is None
+
+    # Only the newest export of the register counts; an older copy beside it is not merged in.
+    old = haltes / "ExportCHB_2024-01-01.xml.gz"
+    old.write_bytes(gzip.compress(CHB_EXPORT.replace("outofuse", "expired").encode()))
+    os.utime(old, (0, 0))
+    assert reference.load_stop_status([haltes], quiet=True)["NL:CHB:Quay:1002"].status == "outofuse"
+
+
+def test_register_dates_are_read_in_amsterdam_time():
+    """The CHB writes a date as local midnight in UTC, which the date part alone reads a day early.
+
+    True of 9 891 of the register's validfrom values and of exactly the ones that decide a
+    finding, since a status taking effect on a timetable-change date is written this way.
+    """
+    from netex_nl_validator.reference import chb_date
+
+    assert chb_date("2026-12-12T23:00:00Z") == date(2026, 12, 13)   # winter, UTC+1
+    assert chb_date("2027-04-11T22:00:00Z") == date(2027, 4, 12)    # summer, UTC+2
+    # A real time of day converts the same way, and a plain date is already local.
+    assert chb_date("2026-08-17T11:37:27Z") == date(2026, 8, 17)
+    assert chb_date("2026-11-29") == date(2026, 11, 29)
+    assert chb_date(None) is None and chb_date("geen datum") is None
+
+
+def test_the_stop_register_is_found_beside_the_data(tmp_path):
+    """--fetch-reference mirrors it to ../data-reference/haltes; that is where the default looks."""
+    from netex_nl_validator import reference
+
+    data = tmp_path / "data"
+    (data / "arr").mkdir(parents=True)
+    assert reference.default_stop_register_paths([data]) == []
+    haltes = tmp_path / reference.REFERENCE_DIR / "haltes"
+    haltes.mkdir(parents=True)
+    assert reference.default_stop_register_paths([data]) == [haltes]
+    # A file on the command line says nothing about where the mirror is; only a folder does.
+    assert reference.default_stop_register_paths([data / "arr" / "NeTEx_ARR_NL_20260101.xml.gz"]) == []

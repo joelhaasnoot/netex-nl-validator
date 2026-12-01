@@ -47,6 +47,10 @@ _SLUG_RE = re.compile(r"[^a-z0-9]+")
 MB = 1024 * 1024
 DOC_DIR = "d"
 FINDING_DIR = "f"
+# How many of a finding's stored examples a document page prints inline. The rest are one click
+# away on the finding class's own page, which lists every example that was kept, per file: a
+# document page carries every class it fires, so printing fifty examples of each would bury it.
+INLINE_SAMPLES = 3
 
 
 def document_url(path: str) -> str | None:
@@ -123,6 +127,18 @@ class Document:
     @property
     def findings(self) -> list[dict]:
         return sorted(self.results, key=lambda r: (r["severity"] != "error", -r["count"]))
+
+    @property
+    def anchor(self) -> str:
+        """This document's anchor on a finding class's page, where its examples are listed."""
+        return slug(self.name)
+
+    def samples_of(self, rule: str) -> list[dict]:
+        """Every example of this finding that the validation kept for this document."""
+        for r in self.results:
+            if r["rule"] == rule:
+                return r.get("samples", []) or []
+        return []
 
 
 @dataclass
@@ -241,6 +257,21 @@ class Finding:
         a reader is sent to look at.
         """
         return sorted(self.documents, key=lambda pair: (pair[0].is_test, -pair[1], pair[0].name))
+
+    @property
+    def occurrences(self) -> list[tuple[Document, int, list[dict]]]:
+        """Each document, its total for this class, and every example kept for it.
+
+        Worst first, like `worst`. The examples are what makes this page a list of findings rather
+        than a list of files: `--samples` bounds how many of them a run keeps per file, so a class
+        that fires a million times in one delivery is represented by its first N.
+        """
+        return [(doc, count, doc.samples_of(self.rule)) for doc, count in self.worst]
+
+    @property
+    def kept(self) -> int:
+        """How many individual examples of this class the run kept, over all documents."""
+        return sum(len(doc.samples_of(self.rule)) for doc, _ in self.documents)
 
 
 @dataclass
@@ -513,6 +544,13 @@ table.lane-only td { border: 0; padding: 0; width: 100%; }
 .legend.pub { width: 2px; height: 11px; background: var(--ink-2); }
 .legend.pub.late { background: var(--crit); width: 3px; }
 .rule { overflow-wrap: anywhere; }
+/* The occurrence list on a finding class's page is grouped per file. A group's own row is a
+   header row, but it names a file rather than a column, so it reads as a heading: mixed case,
+   full size, and a tint that separates one file's findings from the next. */
+tr.group th { font-family: var(--mono); font-size: .8rem; color: var(--ink); background: var(--surface-2);
+              text-transform: none; letter-spacing: 0; padding-top: .7rem; overflow-wrap: anywhere; }
+tr.group th .meta { text-transform: none; letter-spacing: 0; font-size: .72rem; }
+tr.group:target th { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
 /* A row arrived at from a finding's page is the one the reader was sent to: mark it, and keep it
    off the very top edge so the table header stays visible above it. */
 tr[id] { scroll-margin-top: 4rem; }
@@ -533,20 +571,35 @@ footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line);
 # actually publish, so every page says so rather than reading as a verdict.
 BETA = ('<p class="beta"><b>BETA</b> <span>Deze tool wordt nog gevalideerd</span></p>')
 
+# A group whose own heading row (`tr.group`) matches the query keeps all of its rows: on a finding
+# class's page the heading names the file and the rows under it are that file's findings, so
+# filtering on a file has to mean "this file's findings", not "the rows that repeat its name".
 FILTER_SCRIPT = """
 <script>
   var box = document.querySelector(".filter");
   if (box) {
     var rows = Array.prototype.slice.call(document.querySelectorAll("tr[data-search]"));
     var groups = Array.prototype.slice.call(document.querySelectorAll("[data-group]"));
+    var owner = new Map();
+    rows.forEach(function (row) {
+      var group = row.closest("[data-group]");
+      if (group) { owner.set(row, group); }
+    });
     box.addEventListener("input", function () {
       var q = box.value.trim().toLowerCase();
+      var whole = new Set();
+      groups.forEach(function (group) {
+        var head = group.querySelector("tr.group[data-search]");
+        if (q !== "" && head && head.dataset.search.indexOf(q) !== -1) { whole.add(group); }
+      });
       rows.forEach(function (row) {
-        row.hidden = q !== "" && row.dataset.search.indexOf(q) === -1;
+        row.hidden = q !== "" && !whole.has(owner.get(row))
+                     && row.dataset.search.indexOf(q) === -1;
       });
       groups.forEach(function (group) {
-        var visible = Array.prototype.slice.call(group.querySelectorAll("tr[data-search]"))
-          .some(function (row) { return !row.hidden; });
+        var visible = whole.has(group)
+          || Array.prototype.slice.call(group.querySelectorAll("tr[data-search]"))
+               .some(function (row) { return !row.hidden; });
         group.hidden = q !== "" && !visible;
       });
     });
@@ -883,21 +936,74 @@ def render_index(corpus: Corpus, stylesheet: str = "style.css") -> str:
 {FILTER_SCRIPT}{TAIL}"""
 
 
+def _occurrence_rows(finding: Finding) -> str:
+    """Every example this run kept of one finding class, grouped per document, worst first.
+
+    One group per file, anchored on that file's slug, so a document page can link straight to its
+    own examples. The counts above the table are complete; these are the examples `--samples`
+    kept, and each group says how many of its total it stands for.
+    """
+    groups = []
+    for doc, count, samples in finding.occurrences:
+        if not samples:
+            continue
+        search = _e(f"{doc.owner} {doc.short_name}".lower())
+        kept = (f"de eerste {_num(len(samples))} van {_num(count)}"
+                if len(samples) < count else f"alle {_num(count)}")
+        rows = "".join(
+            f'<tr data-search="{_e((s.get("id") or "").lower())}">'
+            f'<td class="n">{_num(s["line"]) if s.get("line") else ""}</td>'
+            f'<td class="rule">{_e(s.get("id") or "")}</td>'
+            f'<td><span class="msg">{_e(s.get("message", ""))}</span></td></tr>'
+            for s in samples)
+        groups.append(
+            '<tbody data-group>'
+            f'<tr class="group" id="{_e(doc.anchor)}" data-search="{search}">'
+            f'<th colspan="3"><a href="../{_e(doc.page)}#{_e(finding.anchor)}">'
+            f'{_e(doc.short_name)}</a> <span class="meta">{_e(doc.owner)} · '
+            f'{kept} voorkomens</span></th></tr>'
+            f'{rows}</tbody>')
+    return "".join(groups)
+
+
+def _occurrence_section(finding: Finding) -> str:
+    """The list of individual findings, or a line saying why there is none."""
+    groups = _occurrence_rows(finding)
+    if not groups:
+        return ('<h2 id="voorkomens">Alle voorkomens</h2>\n'
+                '  <p>Deze run bewaarde geen voorbeelden van deze bevinding.</p>')
+    total = finding.kept
+    complete = total >= finding.count
+    bound = ("Alle voorkomens staan hieronder." if complete else
+             f"Hieronder staan de {_num(total)} voorbeelden die deze run bewaarde, per bestand de "
+             f"eerste; de aantallen hierboven en per bestand zijn volledig.")
+    return f'''<h2 id="voorkomens">Alle voorkomens</h2>
+  <p>Elk voorkomen met het regelnummer in de XML, het element-id en de melding.
+  {bound} Het filter hierboven werkt ook op deze lijst, op bestand, organisatie of element-id.</p>
+  <div class="scroll"><table>
+    <thead><tr><th class="n">regel</th><th>element-id</th><th>melding</th></tr></thead>
+    {groups}
+  </table></div>'''
+
+
 def render_finding(finding: Finding, stylesheet: str = "../style.css",
                    index: str = "../index.html") -> str:
-    """One finding class's own page: every document it fires in, worst first.
+    """One finding class's own page: every document it fires in, worst first, then every
+    individual occurrence the run kept.
 
     The index aggregates per finding, and this is the way back out of that aggregate into the
-    files: each row links to the finding on that document's page, so the samples and line numbers
-    are one click away.
+    findings themselves: the first table is the files, with a link into each file's own page, and
+    the second is every example that was kept, grouped per file with its line numbers and ids.
     """
     newest = max(specindex.versions(), default=None)
     rows = "".join(
-        f'<tr data-search="{_e(f"{doc.owner} {doc.name}".lower())}">'
+        f'<tr data-search="{_e(f"{doc.owner} {doc.short_name}".lower())}">'
         f'<td class="meta">{_e(doc.owner)}</td>'
         f'<td class="file"><a href="../{_e(doc.page)}#{_e(finding.anchor)}">'
         f'{_e(doc.short_name)}</a>'
         + (' <span class="chip">testmap</span>' if doc.is_test else "")
+        + (f' <a class="where" href="#{_e(doc.anchor)}">voorkomens</a>'
+           if doc.samples_of(finding.rule) else "")
         + _sample_of(doc, finding.rule)
         + f'</td><td class="n">{_size(doc.size_bytes)}</td>'
           f'<td class="n">{_num(count)}×</td></tr>'
@@ -914,22 +1020,52 @@ def render_finding(finding: Finding, stylesheet: str = "../style.css",
     <div class="fact"><b>{_num(finding.files)}</b><span>documenten</span></div>
     <div class="fact"><b>{_num(len(finding.owners))}</b><span>organisaties</span></div>
     <div class="fact"><b>{_num(finding.count)}</b><span>keer in totaal</span></div>
+    <div class="fact"><b>{_num(finding.kept)}</b><span>voorbeelden bewaard</span></div>
   </div>
 
   <h2>Documenten met deze bevinding</h2>
   <p>De bestanden waarin deze bevinding afgaat, de meeste eerst, met het eerste bewaarde voorbeeld.
-  Elk bestand linkt naar deze bevinding op zijn eigen pagina, met alle voorbeelden en
-  regelnummers. Organisaties: {_e(", ".join(finding.owners))}.</p>
-  <input class="filter" type="search" placeholder="Filter op bestand of organisatie…"
-         autocomplete="off" aria-label="Filter documenten">
+  <em>voorkomens</em> springt naar alle bewaarde voorbeelden van dat bestand, lager op deze pagina;
+  de bestandsnaam linkt naar deze bevinding op de pagina van dat bestand.
+  Organisaties: {_e(", ".join(finding.owners))}.</p>
+  <input class="filter" type="search" placeholder="Filter op bestand, organisatie of element-id…"
+         autocomplete="off" aria-label="Filter documenten en voorkomens">
   <div class="scroll"><table>
     <thead><tr><th>organisatie</th><th>bestand</th><th class="n">omvang</th>
     <th class="n">aantal</th></tr></thead>
     <tbody>{rows or '<tr><td colspan="4">Geen.</td></tr>'}</tbody>
   </table></div>
+
+  {_occurrence_section(finding)}
   <footer>netex-nl-validator</footer>
 </div>
 {FILTER_SCRIPT}{TAIL}"""
+
+
+def _finding_row(doc: Document, r: dict, declared: str | None) -> str:
+    """One finding on a document page: its count, the rule, the first examples, its layer.
+
+    Only the first few examples are printed here -- a document carries every class it fires, so
+    all of them would bury the page -- and the rest are one click away on the class's own page,
+    anchored at this document's group.
+    """
+    samples = r.get("samples", []) or []
+    shown = "".join(f'<span class="msg">{_e(s["message"])}'
+                    + (f' <i>regel {_num(s["line"])}</i>' if s.get("line") else "")
+                    + (f' <i>{_e(s["id"])}</i>' if s.get("id") else "") + "</span>"
+                    for s in samples[:INLINE_SAMPLES])
+    page = f'../{_e(finding_page(r["rule"]))}'
+    more = (f' <a class="where" href="{page}#{_e(doc.anchor)}">'
+            f'alle {_num(len(samples))} voorbeelden</a>' if len(samples) > INLINE_SAMPLES else "")
+    return (f'<tr id="{_e(finding_slug(r["rule"]))}">'
+            f'<td class="n"><span class="sev {_e(r["severity"])}" '
+            f'title="{_e(SEVERITY[r["severity"]])}">'
+            f'<b>{"E" if r["severity"] == "error" else "W"}</b>{_num(r["count"])}×</span></td>'
+            f'<td class="rule">{_rule_cell(r["rule"], declared)}'
+            f' <a class="where" href="{page}">alle documenten</a>{more}'
+            + (f' <span class="chip">{_e(r["title"])}</span>' if r.get("title") else "")
+            + shown
+            + f'</td><td class="meta">{_e(_layer(r["rule"], r.get("source", "profiel")))}</td></tr>')
 
 
 def render_document(doc: Document, stylesheet: str = "../style.css", index: str = "../index.html",
@@ -949,20 +1085,7 @@ def render_document(doc: Document, stylesheet: str = "../style.css", index: str 
         dates = (f'<p class="meta">geldig {_e(_nl(start))} t/m {_e(_nl(end))} · '
                  f'gepubliceerd {_e(_nl(pub))}{late}</p>'
                  f'<table class="lane-only"><tr>{lane}</tr></table>')
-    rows = "".join(
-        f'<tr id="{_e(finding_slug(r["rule"]))}">'
-        f'<td class="n"><span class="sev {_e(r["severity"])}" '
-        f'title="{_e(SEVERITY[r["severity"]])}">'
-        f'<b>{"E" if r["severity"] == "error" else "W"}</b>{_num(r["count"])}×</span></td>'
-        f'<td class="rule">{_rule_cell(r["rule"], declared)}'
-        + f' <a class="where" href="../{_e(finding_page(r["rule"]))}">alle documenten</a>'
-        + (f' <span class="chip">{_e(r["title"])}</span>' if r.get("title") else "")
-        + "".join(f'<span class="msg">{_e(s["message"])}'
-                  + (f' <i>regel {_num(s["line"])}</i>' if s.get("line") else "")
-                  + (f' <i>{_e(s["id"])}</i>' if s.get("id") else "") + "</span>"
-                  for s in r.get("samples", []))
-        + f'</td><td class="meta">{_e(_layer(r["rule"], r.get("source", "profiel")))}</td></tr>'
-        for r in doc.findings)
+    rows = "".join(_finding_row(doc, r, declared) for r in doc.findings)
     # The schema labels already read "profiel 9.3.0", so keep one chip per distinct label.
     chips = "".join(f'<span class="chip">{_e(c)}</span>' for c in dict.fromkeys(filter(None, [
         *doc.profiles, *(f"profiel {v}" for v in doc.declared_versions),
@@ -986,10 +1109,11 @@ def render_document(doc: Document, stylesheet: str = "../style.css", index: str 
     <div class="fact"><b>{doc.seconds:.1f}s</b><span>validatietijd</span></div>
   </div>
   <h2>Alle bevindingen</h2>
-  <p>De aantallen zijn volledig; per bevindingsklasse zijn de eerste voorbeelden bewaard, met
+  <p>De aantallen zijn volledig; per bevindingsklasse staan hier de eerste voorbeelden, met
   regelnummer en element-id. Elke regel linkt naar de paragraaf in de BISON-specificatie van
-  profielversie {_e(specindex.version_for(declared) or "?")} die hem stelt, en
-  <em>alle documenten</em> naar de andere bestanden waarin die bevinding afgaat.</p>
+  profielversie {_e(specindex.version_for(declared) or "?")} die hem stelt,
+  <em>alle documenten</em> naar de andere bestanden waarin die bevinding afgaat, en
+  <em>alle … voorbeelden</em> naar elk voorkomen dat voor dit bestand bewaard is.</p>
   <div class="scroll"><table>
     <thead><tr><th class="n">aantal</th><th>bevinding</th><th>laag</th></tr></thead>
     <tbody>{rows or '<tr><td colspan="3">Geen bevindingen.</td></tr>'}</tbody>

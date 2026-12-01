@@ -222,12 +222,23 @@ def main(argv: list[str] | None = None) -> int:
                          "register) to resolve references against; default: the enum/ and epiap/ "
                          "folders of the given directories")
     ap.add_argument("--no-reference", action="store_true", help="do not load central reference data")
+    ap.add_argument("--stop-register", action="append", default=[], type=Path, metavar="PATH",
+                    help="the TMI8 CHB export to read quay and stop place statuses from, for the "
+                         f"Algemeen.Haltestatus rules; default: the haltes/ folder of "
+                         f"./{reference.REFERENCE_DIR} as --fetch-reference mirrors it. EPIAP "
+                         f"carries no status, so this export is the only source; without it the "
+                         f"Haltestatus rules report nothing")
+    ap.add_argument("--no-stop-register", action="store_true",
+                    help="do not read the CHB stop statuses")
     ap.add_argument("--no-rules", action="store_true", help="only run XSD validation")
     ap.add_argument("--rule", action="append", default=[], metavar="PREFIX",
                     help="only run rules whose id starts with PREFIX (repeatable), e.g. DRG.ServiceFrame")
     ap.add_argument("--skip", action="append", default=[], metavar="PREFIX",
                     help="skip rules whose id starts with PREFIX (repeatable); 'XSD' skips schema validation")
-    ap.add_argument("--samples", type=int, default=3, help="example violations shown per rule (default 3)")
+    ap.add_argument("--samples", type=int, default=3,
+                    help="example violations kept per rule per file, with line number and element "
+                         "id: printed in the text report and listed in full on each finding "
+                         "class's page in the HTML report (default 3)")
     ap.add_argument("--format", choices=["text", "json", "jsonl", "html"], default="text")
     ap.add_argument("--html", type=Path, metavar="DIR",
                     help="additionally write an HTML report to this folder: an index scoring each data "
@@ -309,7 +320,10 @@ def main(argv: list[str] | None = None) -> int:
 
     ref_paths = [] if args.no_reference else (args.reference or reference.default_reference_paths(paths))
     ref_ids = reference.load_reference_ids(ref_paths, quiet=args.quiet) if ref_paths else frozenset()
-    reference.set_reference_ids(ref_ids)
+    chb_paths = ([] if args.no_stop_register
+                 else (args.stop_register or reference.default_stop_register_paths(paths)))
+    stops = reference.load_stop_status(chb_paths, quiet=args.quiet) if chb_paths else {}
+    reference.set_reference_data(ref_ids, stops)
 
     opts = Options(xsd=args.xsd, xsd_kind=args.xsd_kind, netex_version=args.netex_version,
                    netex_xsd=args.netex_xsd, xsd_max_mb=args.xsd_max_mb,
@@ -353,8 +367,8 @@ def main(argv: list[str] | None = None) -> int:
     else:
         if not args.quiet:
             print(f"[validate] {len(files)} files with {args.jobs} workers", file=sys.stderr)
-        with ProcessPoolExecutor(max_workers=args.jobs, initializer=reference.set_reference_ids,
-                                 initargs=(ref_ids,)) as pool:
+        with ProcessPoolExecutor(max_workers=args.jobs, initializer=reference.set_reference_data,
+                                 initargs=(ref_ids, stops)) as pool:
             futs = {pool.submit(_worker, str(f), opts): f for f in files}
             for i, fut in enumerate(as_completed(futs), 1):
                 try:
@@ -391,9 +405,10 @@ def main(argv: list[str] | None = None) -> int:
                                                    tuple(args.supersede))
 
     if args.html:
-        index = html_site(args.html)
+        # Not `index`: that name holds the GlobalIdIndex the finally block below closes.
+        written = html_site(args.html)
         if not args.quiet:
-            print(f"[report] {index}", file=sys.stderr)
+            print(f"[report] {written}", file=sys.stderr)
 
     stream = open(args.output, "w", encoding="utf-8") if args.output else sys.stdout
     try:

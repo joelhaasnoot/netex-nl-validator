@@ -72,6 +72,20 @@
     "section": "5.1",
     "title": "Identifiers"
    },
+   "DRG.Algemeen.Haltestatus.A": {
+    "doc": "drg-9.3.0",
+    "page": 23,
+    "precision": "section",
+    "section": "6.1",
+    "title": "ScheduledStopPoints en TimingPoints"
+   },
+   "DRG.Algemeen.Haltestatus.B": {
+    "doc": "drg-9.3.0",
+    "page": 23,
+    "precision": "section",
+    "section": "6.1",
+    "title": "ScheduledStopPoints en TimingPoints"
+   },
    "DRG.Algemeen.LegeElementen": {
     "doc": "profiel-9.3.0",
     "page": 31,
@@ -669,6 +683,20 @@
     "precision": "section",
     "section": "5.1",
     "title": "Identifiers"
+   },
+   "FLEX.Algemeen.Haltestatus.A": {
+    "doc": "drg-9.3.0",
+    "page": 23,
+    "precision": "section",
+    "section": "6.1",
+    "title": "ScheduledStopPoints en TimingPoints"
+   },
+   "FLEX.Algemeen.Haltestatus.B": {
+    "doc": "drg-9.3.0",
+    "page": 23,
+    "precision": "section",
+    "section": "6.1",
+    "title": "ScheduledStopPoints en TimingPoints"
    },
    "FLEX.Algemeen.LegeElementen": {
     "doc": "profiel-9.3.0",
@@ -1360,6 +1388,20 @@
     "precision": "rule",
     "section": "11.1",
     "title": "Elementidentificatie"
+   },
+   "DRG.Algemeen.Haltestatus.A": {
+    "doc": "drg-9.4.0",
+    "page": 27,
+    "precision": "section",
+    "section": "6.1",
+    "title": "ScheduledStopPoints en TimingPoints"
+   },
+   "DRG.Algemeen.Haltestatus.B": {
+    "doc": "drg-9.4.0",
+    "page": 27,
+    "precision": "section",
+    "section": "6.1",
+    "title": "ScheduledStopPoints en TimingPoints"
    },
    "DRG.Algemeen.LegeElementen": {
     "doc": "drg-9.4.0",
@@ -2249,6 +2291,20 @@
     "precision": "rule",
     "section": "5.1",
     "title": "Elementidentificatie"
+   },
+   "FLEX.Algemeen.Haltestatus.A": {
+    "doc": "drg-9.4.0",
+    "page": 27,
+    "precision": "section",
+    "section": "6.1",
+    "title": "ScheduledStopPoints en TimingPoints"
+   },
+   "FLEX.Algemeen.Haltestatus.B": {
+    "doc": "drg-9.4.0",
+    "page": 27,
+    "precision": "section",
+    "section": "6.1",
+    "title": "ScheduledStopPoints en TimingPoints"
    },
    "FLEX.Algemeen.LegeElementen": {
     "doc": "flex-9.4.0",

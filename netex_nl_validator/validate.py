@@ -15,7 +15,7 @@ from .context import (DRG, FLEX, N, REF, VEH, DocIndex, FrameContext, element_fi
                       parse_date, text, type_of_frame)
 from .loader import iter_documents, published_at
 from .model import ERROR, Collector, FileReport
-from .reference import reference_codespaces, reference_ids
+from .reference import reference_codespaces, reference_ids, stop_status
 from .rules import run_rules
 
 
@@ -78,7 +78,7 @@ def validate_document(doc: etree._ElementTree, report: FileReport, opts: Options
             report.schemas.append(xsd.validate_netex(doc, opts.xsd_kind, out, opts.netex_version,
                                                      opts.netex_xsd))
     _record_validity(frames, report)
-    index = DocIndex(root, reference_ids(), reference_codespaces())
+    index = DocIndex(root, reference_ids(), reference_codespaces(), stop_status())
     for frame in frames:
         profile = detect_profile(frame)
         if profile not in report.profiles:

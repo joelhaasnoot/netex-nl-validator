@@ -23,8 +23,11 @@ It validates in two layers:
    natively in Python rather than by running the Schematron (see
    [Why not run the Schematron?](#why-not-run-the-schematron)).
 
-Violations are **aggregated per rule per file**: you get a count and a few example locations
-(line number and element id) instead of a million-line log.
+Violations are **aggregated per rule per file**: you get a count and a list of example locations
+(line number and element id) instead of a million-line log. The counts are always complete;
+`--samples` says how many locations are kept per rule per file, and the report gives every one of
+them its own row on that finding class's page — see [Reading all of one
+finding](#reading-all-of-one-finding).
 
 ## Usage
 
@@ -52,12 +55,33 @@ Useful options:
 | `--max-size MB` | skip documents larger than this (uncompressed) |
 | `--xsd-kind plain\|constraints` | `constraints` (default) adds the schema's key/keyref checks, resolved against the central lists; `plain` checks structure only |
 | `--reference PATH` / `--no-reference` | central lists used to resolve references (default: `enum/` and `epiap/` next to the data) |
+| `--stop-register PATH` / `--no-stop-register` | the TMI8 `ExportCHB` read for quay and stop place statuses (default: `data-reference/haltes` beside the data) |
 | `--format text\|json\|jsonl`, `-o`, `--json PATH` | output format and destination |
-| `--samples N` | example violations kept per rule (default 3) |
+| `--samples N` | example violations kept per rule per file, with line number and element id (default 3; the nightly keeps 50) |
 | `--list-rules` | print every implemented rule (profile-scoped id, severity, title) and exit |
 | `--low-memory` | ~1/3 less memory per document, at the cost of line numbers beyond 65535 (see Performance) |
 
 The exit code is 1 if any document has errors, otherwise 0.
+
+## Reading all of one finding
+
+The report has a page per finding class — every file the class fires in, worst first — and that
+page now carries the findings themselves, not just a count per file: one group per delivery,
+anchored on that delivery, listing every example the run kept with its line number, element id and
+message. The filter at the top of the page works on it, by file, by organisation, or by element
+id, and filtering on a file keeps that file's whole group. A document page prints the first three
+examples of each class it fires and links to the rest (*alle N voorbeelden*), which lands on that
+document's group on the class page.
+
+What "all" means is `--samples`: the counts are complete, the locations are the first N per rule
+per file. The nightly keeps **50** (`SAMPLES`, or `netex-nl-nightly --samples`), which is enough
+to work from and keeps `findings.json` in the tens of megabytes; the busiest class page is then
+about a megabyte of very repetitive rows, some 5% of that over gzip, which the nginx config
+switches on. For a single class in a single delivery there is no bound worth keeping:
+
+```bash
+uv run netex-nl-validate data/qbuzz --rule DRG.Algemeen.Referenties --samples 100000 --html report
+```
 
 ## Performance
 
@@ -179,7 +203,27 @@ and several are ambiguous. These are the choices made here:
   the referenced object. For stops the register is EPIAP, DOVA's NeTEx export of the CHB; the TMI8
   `ExportCHB` published beside it holds some 8 000 quays, stop places and GroupOfStopPlaces that
   EPIAP does not, and resolving against both would hide a reference to a stop the NeTEx register
-  never published.
+  never published. The TMI8 export is read for one thing of its own: the stop statuses
+  (`Algemeen.Haltestatus`, below), which EPIAP does not carry.
+* **Withdrawn stops** (`Algemeen.Haltestatus.A/B`, not numbered spec rules). §6.1 makes a
+  passenger stop a point "waarvoor een QuayCode bekend is in het CHB", coupled in a
+  `PassengerStopAssignment`, but says nothing about that code still being in use. The register
+  does: a quay is `available`, `plan`, `outofuse` or `expired`, a stop place `available`,
+  `adapted` or `expired`. A delivery pointing at an `expired` stop is an **error** (`.A`) -- it is
+  not coming back -- and at an `outofuse` one a **warning** (`.B`), because the register does not
+  say for how long: that covers a stop closed for roadworks as well as one abandoned years ago.
+  `plan` is not reported; a delivery that starts later may legitimately carry a quay that is not
+  in use yet. The statuses exist only in the TMI8 `ExportCHB`, so the rules say nothing unless it
+  is mirrored (`--fetch-reference`, or `--stop-register`). An expired stop is also absent from
+  EPIAP, so `Algemeen.Referenties` reports the same reference as an unknown id; that is left as it
+  is, since "the stop was withdrawn, and when" is what an operator can act on. A status counts
+  only over the period the delivery is for: the register must have recorded it no later than
+  publication -- it says what a status is *now*, and a delivery published before the status last
+  changed was right when it was published -- and it must take effect no later than the last day
+  the delivery is valid, since a stop that goes out of use after that is in service throughout it.
+  Three quays in the register go out of use on 13 December 2026 and 12 April 2027. The register's
+  dates are read in Amsterdam time: it writes instants in UTC, so local midnight on 13 December
+  is `2026-12-12T23:00:00Z`, and the date part alone is a day early.
 * **ForBoarding/ForAlighting** both default to `true`, as in NeTEx. The spec table (§16.14.3) gives
   `false` for ForAlighting; read literally, that would make almost every real journey pattern
   "without alighting stops".
@@ -228,8 +272,8 @@ docker compose logs -f              # one line per stage, plus the summary of ea
 open reports/latest/site/index.html
 ```
 
-The container mirrors data.ndovloket.nl (including the TMI8 CHB stop register, which is kept for
-comparing registers rather than for resolving references), runs both validation
+The container mirrors data.ndovloket.nl (including the TMI8 CHB stop register, which is read for
+the stop statuses rather than for resolving references), runs both validation
 passes and writes `reports/<date>/site/`, with `latest` pointing at the newest run and older runs
 pruned after `KEEP_RUNS`. It is one process with no cron daemon: it sleeps until `RUN_AT`, runs,
 and sleeps again, so the logs show exactly what happened and a failed run does not stop the
@@ -242,6 +286,7 @@ schedule.
 | `RUN_ON_START` | `0` | `1` also validates immediately when the container starts |
 | `NETEX_MAX_MB` | `60` | documents above this skip the official NeTEx schema (see Performance) |
 | `KEEP_RUNS` | `14` | dated report folders to keep |
+| `SAMPLES` | `50` | example findings kept per rule per file, listed in full per finding class |
 | `JOBS` | from CPU and free memory | worker processes |
 
 `docker run --rm -v netex-data:/data -v ./reports:/reports netex-nl-validator once` does a single
@@ -258,7 +303,7 @@ netex_nl_validator/
   fetch.py          NDOV directory mirroring
   loader.py         .xml / .xml.gz / .zip handling, parser settings, filenames (hoofdstuk 9.1)
   xsd.py            both schema layers + message normalisation for aggregation
-  reference.py      central reference data (BISON/DOVA lists, EPIAP stop register)
+  reference.py      central reference data (BISON/DOVA lists, EPIAP stop register, CHB statuses)
   context.py        per-CompositeFrame index, geometry, date/duration helpers
   validate.py       profile detection, per-document orchestration
   pipeline.py       the nightly run: fetch, two validation passes, HTML report
@@ -266,7 +311,8 @@ netex_nl_validator/
   specindex.py      rule -> specification paragraph, per profile version
   specindex.json    that index, built from specs/ by tools/spec_index.py
   htmlreport.py     the report site: scores per data owner, one page per document and
-                    one per finding class listing the files it affects
+                    one per finding class, listing the files it affects and every
+                    finding of that class the run kept
   rules/            profile rules, one module per frame group
   schemas/netex/    official CEN NeTEx schema (1.1, 1.2) -- the default XSD layer
 tools/spec_index.py builds specindex.json from the PDFs in specs/ (needs pdftotext)
