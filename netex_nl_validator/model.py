@@ -26,7 +26,8 @@ class RuleResult:
     title: str
     count: int = 0
     samples: list[Sample] = field(default_factory=list)
-    source: str = "profiel"     # "profiel" (stated by BISON) or "openov" (this validator's own)
+    source: str = "profiel"     # "profiel" (BISON), "openov" (this validator's own) or
+                                # "netex" (the documentation in the NeTEx schema)
 
     def to_dict(self) -> dict:
         return {

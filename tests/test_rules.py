@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from netex_nl_validator.loader import delivery_key
+from netex_nl_validator.rules import NETEX
 from netex_nl_validator.validate import Options, validate_path
 
 from .conftest import FROM, TO, VALID_DRG, _d, run, variant
@@ -30,7 +31,17 @@ def named(tmp_path, stem: str, xml: str = VALID_DRG, suffix: str = ".xml.gz"):
 
 
 def rules_hit(report) -> set[str]:
-    return set(report.results)
+    """The profile and OpenOV rules a report fires, which is what "clean" means for a fixture.
+
+    The NeTEx layer is left out: it reports what the NeTEx schema deprecates, and the fixture is
+    a profile-conformant delivery that uses `FuelType` and `order` because the NL profile asks for
+    them. `netex_hit` is for the tests that are about that layer.
+    """
+    return {k for k, r in report.results.items() if r.source != NETEX}
+
+
+def netex_hit(report) -> set[str]:
+    return {k for k, r in report.results.items() if r.source == NETEX}
 
 
 def test_valid_document_passes_schema_and_business_rules():
@@ -45,7 +56,7 @@ def test_valid_document_passes_the_constraints_schema():
     # Every remaining complaint is a keyref to a centrally maintained object (BISON TypeOfFrame /
     # TypeOfService) that the spec allows to be left out of the delivery -- the reason the default
     # is the plain schema plus the Algemeen.Referenties rule.
-    assert all("keyref" in k for k in report.results), {k: r.count for k, r in report.results.items()}
+    assert all("keyref" in k for k in rules_hit(report)), {k: r.count for k, r in report.results.items()}
 
 
 @pytest.mark.parametrize(("old", "new", "rule"), [
@@ -154,7 +165,7 @@ def test_rd_coordinates_are_valid_up_to_profile_9_3():
     hit = rules_hit(run(_rd(VALID_DRG).replace('version="9.4.0"', 'version="9.3.0"')))
     # Only the "this is a 9.3.0 delivery" note remains, as a warning.
     assert hit == {"DRG.Levering.Profielversie"}, hit
-    assert run(VALID_DRG).results == {}  # a 9.4.0 delivery says nothing about its version
+    assert rules_hit(run(VALID_DRG)) == set()  # a 9.4.0 delivery says nothing about its version
 
 
 def test_rd_coordinates_are_rejected_from_profile_9_4():
@@ -669,7 +680,9 @@ def test_rules_link_to_the_specification_of_the_declared_version():
     assert version_for("9.9.9") == "9.4.0"
     assert version_for(None) == "9.4.0"
 
-    every = sorted({f"{p}.{r.suffix}" for r in RULES for p in r.profiles})
+    # The NeTEx layer deliberately resolves to nothing: those rules come from the NeTEx schema's
+    # own documentation, not from a BISON paragraph, so there is nothing to link them to.
+    every = sorted({f"{p}.{r.suffix}" for r in RULES for p in r.profiles if r.source != NETEX})
     for rule_id in every:
         for declared in ("9.3.0", "9.4.0"):
             link = lookup(rule_id, declared)
@@ -1217,3 +1230,87 @@ def test_the_stop_register_is_found_beside_the_data(tmp_path):
     assert reference.default_stop_register_paths([data]) == [haltes]
     # A file on the command line says nothing about where the mirror is; only a folder does.
     assert reference.default_stop_register_paths([data / "arr" / "NeTEx_ARR_NL_20260101.xml.gz"]) == []
+
+
+def test_netex_deprecated_elements_are_reported_where_the_schema_deprecates_them():
+    """The NeTEx schema deprecates FuelType under a vehicle type, and the fixture uses it."""
+    report = run(VALID_DRG)
+    result = report.results["DRG.Netex.Verouderd.FuelType"]
+    assert (result.count, result.severity, result.source) == (1, "warning", "netex")
+    # The message names where this occurrence stands, and quotes the schema's own note.
+    (sample,) = result.samples
+    assert sample.element_id == "NL:TST:VehicleType:BUS"
+    assert "FuelType onder VehicleType" in sample.message
+    assert "DEPRECATED" in sample.message and "FuelTypes" in sample.message
+
+
+def test_netex_deprecation_follows_the_place_the_schema_deprecates_it():
+    """PrivateCode is deprecated as a child of an object, not inside the privateCodes container.
+
+    That container is the form the NL profile uses, and the fixture is full of them: a rule that
+    went by element name alone would fire on every delivery and mean nothing.
+    """
+    inside = '<privateCodes><PrivateCode type="JourneyNumber">1</PrivateCode></privateCodes>'
+    assert inside in VALID_DRG
+    assert "DRG.Netex.Verouderd.PrivateCode" not in netex_hit(run(VALID_DRG))
+
+    # The same element one level up, where the schema does deprecate it.
+    loose = VALID_DRG.replace(inside, '<PrivateCode type="JourneyNumber">1</PrivateCode>')
+    result = run(loose).results["DRG.Netex.Verouderd.PrivateCode"]
+    assert result.count == VALID_DRG.count(inside)
+    assert "PrivateCode onder ServiceJourney" in result.samples[0].message
+
+
+def test_netex_deprecated_values_are_reported():
+    """DaysOfWeek may say Weekdays and the file stays valid; the schema says not to."""
+    assert "DRG.Netex.Verouderd.Waarde.DaysOfWeek" not in netex_hit(run(VALID_DRG))
+    xml = VALID_DRG.replace("<DaysOfWeek>Monday Tuesday</DaysOfWeek>",
+                            "<DaysOfWeek>Weekdays Sunday</DaysOfWeek>", 1)
+    assert xml != VALID_DRG
+    result = run(xml).results["DRG.Netex.Verouderd.Waarde.DaysOfWeek"]
+    # One finding for the element, however many of its tokens are deprecated; Sunday is not.
+    assert result.count == 1
+    assert "Weekdays" in result.samples[0].message and "Sunday" not in result.samples[0].message
+
+
+def test_netex_deprecated_order_attribute_is_reported():
+    """Every `order` attribute in the schema is marked -v2.0: document order says the same thing."""
+    result = run(VALID_DRG).results["DRG.Netex.Verouderd.order"]
+    assert result.count == VALID_DRG.count('order="')
+    assert "attribuut order op" in result.samples[0].message
+
+
+def test_netex_deprecations_are_warnings_outside_the_score_and_labelled_as_netex():
+    """Using a deprecated element breaks nothing, and the NL profile still prescribes some."""
+    from netex_nl_validator import htmlreport
+    from netex_nl_validator.rules import NETEX as NETEX_SOURCE
+    from netex_nl_validator.rules import RULES
+
+    ours = [r for r in RULES if r.source == NETEX_SOURCE]
+    assert ours, "no NeTEx deprecation rules registered"
+    assert all(r.severity == "warning" for r in ours)
+    assert all(r.suffix.startswith("Netex.Verouderd.") for r in ours)
+
+    report = run(VALID_DRG)
+    assert report.errors == 0 and report.warnings > 0
+    assert htmlreport._layer("DRG.Netex.Verouderd.FuelType", "netex") == "NeTEx-regel"
+
+
+def test_netex_deprecation_data_belongs_to_the_bundled_schema():
+    """The list is generated from the schema the validator validates against, not from any other.
+
+    Bundling a newer NeTEx schema without re-running `tools/netex_deprecated.py` would leave these
+    rules quoting notes from the old one, so the version is checked rather than assumed. The list
+    itself is not re-derived here: parsing 430 XSDs takes half a minute, the same reason
+    `specindex.json` is a committed artefact too.
+    """
+    from netex_nl_validator import xsd
+    from netex_nl_validator.rules import deprecated
+
+    assert deprecated._DATA["netex_version"] == xsd.DEFAULT_NETEX
+    assert deprecated.DATA_PATH.exists()
+    # Spot-checks of the three shapes the generator produces, against the NeTEx 2.0 notes.
+    assert deprecated.PARENTS["FuelType"] >= {"VehicleType"}
+    assert deprecated.PARENTS["PathLink"] is None          # deprecated wherever it stands
+    assert "Weekdays" in deprecated.VALUES["DaysOfWeek"]
+    assert deprecated.ORDER_NOTE

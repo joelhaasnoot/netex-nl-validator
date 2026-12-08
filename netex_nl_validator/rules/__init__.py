@@ -22,8 +22,9 @@ TIMETABLE = frozenset({DRG, FLEX})
 # Where a rule comes from. PROFILE rules are stated by the BISON specifications, as a numbered
 # rule or in an element's definition table. OPENOV rules are this validator's own: checks that
 # follow from how NeTEx works or from what the specifications leave implicit, so a reader can see
-# which findings are the profile's judgement and which are ours.
-PROFILE, OPENOV = "profiel", "openov"
+# which findings are the profile's judgement and which are ours. NETEX rules are the NeTEx
+# standard's own judgement, taken from the documentation in its schema: what it deprecates.
+PROFILE, OPENOV, NETEX = "profiel", "openov", "netex"
 
 
 @dataclass(frozen=True)
@@ -82,4 +83,4 @@ def run_rules(ctx: FrameContext, out: Collector, only: set[str] | None = None,
 
 
 # Importing the modules registers their rules.
-from . import general, composite, resource, service, timetable, calendar_vehicle  # noqa: E402,F401
+from . import general, composite, resource, service, timetable, calendar_vehicle, deprecated  # noqa: E402,F401
