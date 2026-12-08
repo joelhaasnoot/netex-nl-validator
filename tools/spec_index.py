@@ -255,10 +255,16 @@ def resolve(rule_id: str, docs: list[SpecDoc], extracts: dict[str, Extract]) -> 
 
 
 def known_rules() -> list[str]:
-    """Every rule id the validator can report, profile prefix included."""
+    """Every rule id the validator can report that a BISON document could state.
+
+    The NeTEx layer is left out: those rules come from the deprecation notes in the NeTEx schema,
+    which no BISON specification states, so indexing them would point the reader at a paragraph
+    that says nothing about them.
+    """
     sys.path.insert(0, str(ROOT))
-    from netex_nl_validator.rules import RULES           # noqa: PLC0415
-    return sorted({f"{profile}.{r.suffix}" for r in RULES for profile in r.profiles})
+    from netex_nl_validator.rules import NETEX, RULES    # noqa: PLC0415
+    return sorted({f"{profile}.{r.suffix}" for r in RULES if r.source != NETEX
+                   for profile in r.profiles})
 
 
 def main() -> int:

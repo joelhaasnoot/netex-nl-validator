@@ -401,11 +401,14 @@ def _layer(rule: str, source: str = "profiel") -> str:
     """Which layer produced a finding: the schema, the profile's rules, or this validator's own.
 
     An OpenOV rule is one the BISON specifications do not state -- resolvable references, unique
-    ids, empty elements -- so a reader can tell the profile's judgement from ours.
+    ids, empty elements -- so a reader can tell the profile's judgement from ours. A NeTEx rule is
+    neither: it is what the NeTEx schema says about itself in its own documentation, which is where
+    the deprecations come from -- the same standard the NeTEx 2.0 layer validates against, but its
+    notes rather than its constraints.
     """
     if rule.startswith(("NeTEx ", "profiel ")):
         return rule.split(":", 1)[0]
-    return "OpenOV-regel" if source == "openov" else "profielregel"
+    return {"openov": "OpenOV-regel", "netex": "NeTEx-regel"}.get(source, "profielregel")
 
 
 def _rule_label(rule: str) -> str:
@@ -906,8 +909,9 @@ def render_index(corpus: Corpus, stylesheet: str = "style.css") -> str:
   <em>documenten</em> is een link: die opent de lijst met de bestanden waarin die bevinding
   afgaat, elk met het aantal keren en een doorklik naar de bevinding op de pagina van dat bestand. De kolom <em>laag</em> zegt wie de regel
   stelt: <b>profielregel</b> het NL-profiel zelf, <b>OpenOV-regel</b> een controle die deze tool
-  toevoegt waar de specificatie zwijgt — resolvebare verwijzingen, unieke id's, lege elementen —
-  en <b>NeTEx 2.0</b> het officiële schema.</p>
+  toevoegt waar de specificatie zwijgt (resolvebare verwijzingen, unieke id's, lege elementen),
+  <b>NeTEx-regel</b> wat het NeTEx-schema in zijn eigen documentatie verouderd verklaart, en
+  <b>NeTEx 2.0</b> datzelfde schema als schema: zijn structuur en sleutels.</p>
   <div class="scroll"><table>
     <thead><tr><th class="n"></th><th>bevinding</th><th>laag</th><th class="n">documenten</th>
     <th class="n">aantal</th></tr></thead>

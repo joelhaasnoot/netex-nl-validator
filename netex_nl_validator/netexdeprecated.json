@@ -1,0 +1,1254 @@
+{
+ "elements": [
+  {
+   "name": "AccousticAnnouncements",
+   "note": "DEPRECATED - Spelling correction renamed to audio announcements. THis value will be dropped at - so",
+   "parents": [
+    "LiftEquipment"
+   ]
+  },
+  {
+   "name": "AcousticAnnouncements",
+   "note": "DEPRECATED - Renamed to AudioAnnouncements for consistency. Old value kept for backwards compatibility - will be dropped in future release.",
+   "parents": [
+    "PassengerSafetyEquipment"
+   ]
+  },
+  {
+   "name": "BaselineVersionFrameRef",
+   "note": "DEPRECATED: Prerequisite Baseline VERSION FRAME that all objects in this VERSION require. -v2.0",
+   "parents": [
+    "CommonFrame",
+    "CompositeFrame",
+    "DriverScheduleFrame",
+    "FareFrame",
+    "FarePriceFrame",
+    "GeneralFrame",
+    "InfrastructureFrame",
+    "MobilityJourneyFrame",
+    "MobilityServiceFrame",
+    "ResourceFrame",
+    "SalesTransactionFrame",
+    "ServiceCalendarFrame",
+    "ServiceFrame",
+    "SiteFrame",
+    "TimetableFrame",
+    "VehicleScheduleFrame",
+    "VersionFrame"
+   ]
+  },
+  {
+   "name": "BookWhen",
+   "note": "Deprecated group for a BOOKING ARRANGEMENT",
+   "parents": [
+    "BookingArrangements",
+    "DatedSpecialService",
+    "FlexibleServiceProperties",
+    "SpecialService"
+   ]
+  },
+  {
+   "name": "BookingAccess",
+   "note": "Deprecated group for a BOOKING ARRANGEMENT",
+   "parents": [
+    "BookingArrangements",
+    "DatedSpecialService",
+    "FlexibleServiceProperties",
+    "SpecialService"
+   ]
+  },
+  {
+   "name": "BookingArrangements",
+   "note": "Booking Arrangements for stop if different from those for SERVICE JOURNEY. DEPRECATED: use bookingArrangements instead",
+   "parents": [
+    "AssistanceBookingService",
+    "Call",
+    "Cancelling",
+    "DeadRunCall",
+    "MonitoredCall",
+    "OnwardCall",
+    "PreviousCall",
+    "Reserving",
+    "StopPointInJourneyPattern"
+   ]
+  },
+  {
+   "name": "BookingContact",
+   "note": "Deprecated group for a BOOKING ARRANGEMENT",
+   "parents": [
+    "BookingArrangements",
+    "DatedSpecialService",
+    "FlexibleServiceProperties",
+    "SpecialService"
+   ]
+  },
+  {
+   "name": "BookingMethods",
+   "note": "Deprecated group for a BOOKING ARRANGEMENT",
+   "parents": [
+    "BookingArrangements",
+    "DatedSpecialService",
+    "FlexibleServiceProperties",
+    "SpecialService"
+   ]
+  },
+  {
+   "name": "BookingNote",
+   "note": "Deprecated group for a BOOKING ARRANGEMENT",
+   "parents": [
+    "BookingArrangements",
+    "DatedSpecialService",
+    "FlexibleServiceProperties",
+    "SpecialService"
+   ]
+  },
+  {
+   "name": "BookingUrl",
+   "note": "Deprecated group for a BOOKING ARRANGEMENT",
+   "parents": [
+    "BookingArrangements",
+    "DatedSpecialService",
+    "FlexibleServiceProperties",
+    "SpecialService"
+   ]
+  },
+  {
+   "name": "BuyWhen",
+   "note": "Deprecated group for a BOOKING ARRANGEMENT",
+   "parents": [
+    "BookingArrangements",
+    "DatedSpecialService",
+    "FlexibleServiceProperties",
+    "SpecialService"
+   ]
+  },
+  {
+   "name": "CommonSectionPointMember",
+   "note": "DEPRECATED - Kept for backwards compatibility POINT Member of a COMMON SECTION.]",
+   "parents": null
+  },
+  {
+   "name": "ConnectingJourneyRef",
+   "note": "DEPRECATE: JOURNEY that feeds the INTERCHANGE. -v2.0",
+   "parents": [
+    "ServiceJourneyInterchangeView"
+   ]
+  },
+  {
+   "name": "DriverRef",
+   "note": "** DEPRECATED ** not to be used - It is expected that the driver's DUTY refer the DatedJourneyPattern, not the way arround ! -v2.0",
+   "parents": [
+    "DatedServiceJourney",
+    "DatedSpecialService",
+    "DatedVehicleJourney",
+    "NormalDatedVehicleJourney"
+   ]
+  },
+  {
+   "name": "Entrance",
+   "note": "A physical entrance or exit to/from a SITE. May be a door, barrier, gate or other recognizable point of access. The ENTRANCE is an abstract Transmodel object and therefore should not be used as an instance (use specialisations like StopPlaceEntrance, PointOfInterestEntrance, etc.). It still has abstract=\"false\" for backward compatibility, but using it as an instance is DEPRECATED from v2.0 and it will be formally changed to abstract in v3.0. -v2.0",
+   "parents": null
+  },
+  {
+   "name": "ExternalConnectionLinkRef",
+   "note": "An alternative code that uniquely identifies the CONNECTION link Specifically for use in AVMS systems that require an alias, if. For VDV compatibility. DEPRECATED - use privateCodes. -v2.0",
+   "parents": [
+    "Connection"
+   ]
+  },
+  {
+   "name": "ExternalDatedVehicleJourneyRef",
+   "note": "An alternative code that uniquely identifies theDATED VEHICLE JOURNEY. Specifically for use in AVMS systems. For VDV compatibility. DEPRECATED. -v2.0",
+   "parents": [
+    "DatedServiceJourney",
+    "DatedSpecialService",
+    "DatedVehicleJourney",
+    "NormalDatedVehicleJourney"
+   ]
+  },
+  {
+   "name": "ExternalDirectionRef",
+   "note": "An alternative code that uniquely identifies the DIRECTION specifically for use in AVMS systems. For VDV compatibility. DEPRECATED - use privateCodes. -v2.0",
+   "parents": [
+    "Direction",
+    "LineInDirectionRef"
+   ]
+  },
+  {
+   "name": "ExternalInterchangeRef",
+   "note": "An alternative code that uniquely identifies the INTERCHANGE. Specifically for use in AVMS systems. For VDV compatibility. DEPRECATED - use privateCodes. -v2.0",
+   "parents": [
+    "InterchangeRule",
+    "ServiceJourneyInterchange",
+    "ServiceJourneyPatternInterchange"
+   ]
+  },
+  {
+   "name": "ExternalLineRef",
+   "note": "An alternative code that uniquely identifies the LINE specifically for use in AVMS systems. For VDV compatibility. DEPRECATED - use privateCodes -v2.0",
+   "parents": [
+    "FlexibleLine",
+    "Line",
+    "LineInDirectionRef"
+   ]
+  },
+  {
+   "name": "ExternalOperatorRef",
+   "note": "An alternative code that uniquely identifies the OPERATOR. Specifically for use in AVMS systems. For VDV compatibility. DEPRECATED - use privateCodes. -v2.0",
+   "parents": [
+    "Authority",
+    "GeneralOrganisation",
+    "ManagementAgent",
+    "OnlineServiceOperator",
+    "Operator",
+    "Organisation",
+    "OtherOrganisation",
+    "RetailConsortium",
+    "ServicedOrganisation",
+    "TransportOrganisation",
+    "TransportOrganisation_Dummy",
+    "TravelAgent"
+   ]
+  },
+  {
+   "name": "ExternalProductCategoryRef",
+   "note": "An alternative code that uniquely identifies the PRODUCT CATEGORY. Specifically for use in AVMS systems that require an alias, if code is different from main identifier. For VDV compatibility. DEPRECATED - use privateCodes -v2.0",
+   "parents": [
+    "FlexibleLine",
+    "Line",
+    "TypeOfProductCategory"
+   ]
+  },
+  {
+   "name": "ExternalStopPointRef",
+   "note": "An alternative code that uniquely identifies the STOP POINT. pecifically for use in AVMS systems that require an alias, if. For VDV compatibility. DEPRECATED - use privateCodes. -v2.0",
+   "parents": [
+    "EndStopPointView",
+    "FareScheduledStopPoint",
+    "ScheduledStopPoint",
+    "ScheduledStopPointView",
+    "StartStopPointView"
+   ]
+  },
+  {
+   "name": "ExternalVehicleJourneyRef",
+   "note": "An alternative code that uniquely identifies the JOURNEY. Specifically for use in AVMS systems. For VDV compatibility. DEPRECATED - use privateCodes. -v2.0",
+   "parents": [
+    "DatedServiceJourney",
+    "DatedSpecialService",
+    "DatedVehicleJourney",
+    "DeadRun",
+    "NormalDatedVehicleJourney",
+    "ServiceJourney",
+    "ServiceJourney_Dummy",
+    "SingleJourney",
+    "SpecialService",
+    "TemplateServiceJourney",
+    "TemplateVehicleJourney",
+    "VehicleJourney",
+    "VehicleJourney_Dummy"
+   ]
+  },
+  {
+   "name": "FlexibleLine",
+   "note": "A group of FLEXIBLE ROUTEs of which is generally known to the public by a similar name or number and which have common booking arrangements. DEPRECATED: please use LINE instead. +v2.0",
+   "parents": null
+  },
+  {
+   "name": "FlexibleLineType",
+   "note": "Type of FLEXIBLE LINE is DEPRECATED: please use Type of LINE. -v2.0.",
+   "parents": [
+    "FlexibleLine"
+   ]
+  },
+  {
+   "name": "FromJourneyPatternRef",
+   "note": "DEPRECATE: JOURNEY PATTERN that feeds INTERCHANGE. -v2.0",
+   "parents": [
+    "ServiceJourneyPatternInterchange"
+   ]
+  },
+  {
+   "name": "FromJourneyRef",
+   "note": "DEPRECATE: JOURNEY that feeds JOURNEY MEETING. -v2.0",
+   "parents": [
+    "JourneyMeeting",
+    "ServiceJourneyInterchange"
+   ]
+  },
+  {
+   "name": "FromPointInJourneyPatternRef",
+   "note": "DEPRECATE: POINT IN JOURNEY PATTERN of feeder journey JOURNEY PATTERN. -v2.0",
+   "parents": [
+    "JourneyMeeting"
+   ]
+  },
+  {
+   "name": "FuelType",
+   "note": "The type of fuel used by a vehicle of the type. DEPRECATED -v2.0 [In the same place the schema has FuelTypes.]",
+   "parents": [
+    "CompoundTrain",
+    "PoweredTrain",
+    "RefuellingEquipment",
+    "SimpleVehicleType",
+    "Train",
+    "TransportType",
+    "UnpoweredTrain",
+    "VehicleType"
+   ]
+  },
+  {
+   "name": "LatestBookingTime",
+   "note": "Deprecated group for a BOOKING ARRANGEMENT",
+   "parents": [
+    "BookingArrangements",
+    "DatedSpecialService",
+    "FlexibleServiceProperties",
+    "SpecialService"
+   ]
+  },
+  {
+   "name": "LineSectionPointMember",
+   "note": "[DEPRECATED - use POINT ON LINE SECTION INSTEAD] An ordered set of LINKs for a line.",
+   "parents": null
+  },
+  {
+   "name": "MaximumBookingPeriod",
+   "note": "Deprecated group for a BOOKING ARRANGEMENT",
+   "parents": [
+    "BookingArrangements",
+    "DatedSpecialService",
+    "FlexibleServiceProperties",
+    "SpecialService"
+   ]
+  },
+  {
+   "name": "MinimumBookingPeriod",
+   "note": "Deprecated group for a BOOKING ARRANGEMENT",
+   "parents": [
+    "BookingArrangements",
+    "DatedSpecialService",
+    "FlexibleServiceProperties",
+    "SpecialService"
+   ]
+  },
+  {
+   "name": "NavigationPath",
+   "note": "DEPRECATED use SITE NAVIGATION instead",
+   "parents": null
+  },
+  {
+   "name": "NavigationPathRef",
+   "note": "DEPRECATED use Reference to a SIteNavigationPath v.20",
+   "parents": null
+  },
+  {
+   "name": "OrganisationRef",
+   "note": "DEPRECATED reference to any ORGANISATION meeting the substitutiongroup. -v2.0",
+   "parents": null
+  },
+  {
+   "name": "ParentRef",
+   "note": "DEPRECATED As not integrity checked.",
+   "parents": [
+    "ParkingCapacity"
+   ]
+  },
+  {
+   "name": "PassengerSeatRef",
+   "note": "Reference to a PASSENGER SEAT +v1.1 DEPRECATED Use PASSENGER SPOT instead. -v2.0",
+   "parents": null
+  },
+  {
+   "name": "PathJunction",
+   "note": "DEPRECATED: Use SITE PATH JUNCTION. Designated point, inside a SITE ie STOP PLACE or POINT OF INTEREST, at which two or more PATH LINKs may connect or branch. -v2.0",
+   "parents": null
+  },
+  {
+   "name": "PathLink",
+   "note": "DEPRECATED - use SITE PATH LINK",
+   "parents": null
+  },
+  {
+   "name": "PathLinkRef",
+   "note": "Reference to a SITE PATH LINK. DEPRECATED use SitePathLinkRef+v2.0",
+   "parents": null
+  },
+  {
+   "name": "PaymentMethod",
+   "note": "DEPRECATED - use PaymentMethods on RESELLING",
+   "parents": [
+    "Refunding"
+   ]
+  },
+  {
+   "name": "PlaceRef",
+   "note": "DEPRECATED: Reference to a PLACE, including QUAY, ACCESS SPACE, BOARDING POSITION or other node of a SITE. Use more specifc SITE COMPONENT. -v2.0",
+   "parents": [
+    "From",
+    "To"
+   ]
+  },
+  {
+   "name": "PrivateCode",
+   "note": "Private code of the vehicle. DEPRECATED - use privateCodes. -v2.0",
+   "parents": [
+    "AccessEquipment",
+    "AccessSpace",
+    "AccessVehicleEquipment",
+    "AccessZone",
+    "ActivatedEquipment",
+    "ActivationPoint",
+    "ActualVehicleEquipment",
+    "Address",
+    "AdministrativeZone",
+    "AdministrativeZone_Dummy",
+    "Alias",
+    "AlternativeModeOfOperation",
+    "AmountOfPriceUnitProduct",
+    "AssistanceBookingService",
+    "AssistanceService",
+    "Authority",
+    "BatteryEquipment",
+    "BeaconPoint",
+    "BedEquipment",
+    "Block",
+    "BoardingPosition",
+    "Branding",
+    "CappedDiscountRight",
+    "CappingRulePrice",
+    "CarPoolingService",
+    "CateringService",
+    "CellPrice",
+    "ChargingMoment",
+    "ChauffeuredVehicleService",
+    "ClassOfUse",
+    "ClassificationDescriptor",
+    "CommonSection",
+    "CommonVehicleService",
+    "CommonVehicleService_Dummy",
+    "CommunicationService",
+    "ComplaintsService",
+    "ComplexFeature",
+    "CompoundTrain",
+    "ControlCentre",
+    "ControllableElementPrice",
+    "ConventionalModeOfOperation",
+    "Country",
+    "CourseOfJourneys",
+    "CrewBase",
+    "CrossingEquipment",
+    "CustomerAccountStatus",
+    "CustomerPurchasePackage",
+    "CustomerPurchasePackagePrice",
+    "CustomerService",
+    "CycleStorageEquipment",
+    "DataSource",
+    "DatedServiceJourney",
+    "DatedSpecialService",
+    "DatedVehicleJourney",
+    "DayType",
+    "DeadRun",
+    "DeadRunJourneyPattern",
+    "Deck",
+    "DeckComponent",
+    "DeckEntrance",
+    "DeckEntranceAssignment",
+    "DeckEntrance_Dummy",
+    "DeckNavigationPath",
+    "DeckSpace",
+    "DeckSpace_Dummy",
+    "DeckVehicleEntrance",
+    "DeckWindow",
+    "Department",
+    "DestinationDisplay",
+    "Direction",
+    "DistanceMatrixElementPrice",
+    "DistributionChannel",
+    "DynamicStopAssignment",
+    "EndStopPointView",
+    "EntitlementProduct",
+    "Entrance",
+    "EntranceEquipment",
+    "EntranceSensor",
+    "Equipment",
+    "EquipmentPlace",
+    "EscalatorEquipment",
+    "FareDayType",
+    "FareDemandFactor",
+    "FareProduct",
+    "FareProductPrice",
+    "FareQuotaFactor",
+    "FareScheduledStopPoint",
+    "FareSection",
+    "FareStructureElementPrice",
+    "FareStructureFactor",
+    "FareTable",
+    "FareTableInContext",
+    "FareTable_Dummy",
+    "FareZone",
+    "Fleet",
+    "FlexibleArea",
+    "FlexibleLine",
+    "FlexibleOperation",
+    "FlexibleQuay",
+    "FlexibleRoute",
+    "FlexibleStopAssignment",
+    "FlexibleStopPlace",
+    "FulfilmentMethodPrice",
+    "Garage",
+    "GeneralGroupOfEntities",
+    "GeneralOrganisation",
+    "GeneralSection",
+    "GeneralSign",
+    "GeneralZone",
+    "GenericNavigationPath",
+    "GeographicalIntervalPrice",
+    "GeographicalStructureFactor",
+    "GeographicalUnitPrice",
+    "GroupOfDistanceMatrixElements",
+    "GroupOfDistributionChannels",
+    "GroupOfEntities",
+    "GroupOfLines",
+    "GroupOfLinkSequences",
+    "GroupOfLinks",
+    "GroupOfOperators",
+    "GroupOfPlaces",
+    "GroupOfPoints",
+    "GroupOfSalesOfferPackages",
+    "GroupOfServices",
+    "GroupOfSingleJourneys",
+    "GroupOfSites",
+    "GroupOfStopPlaces",
+    "GroupOfTariffZones",
+    "GroupOfTimebands",
+    "GroupOfTimingLinks",
+    "HailAndRideArea",
+    "HeadingSign",
+    "HeadwayJourneyGroup",
+    "HelpPointEquipment",
+    "HireService",
+    "InstalledEquipment",
+    "InterchangeRule",
+    "JourneyFrequencyGroup",
+    "JourneyPattern",
+    "JourneyPattern_Dummy",
+    "Journey_Dummy",
+    "Layer",
+    "LeftLuggageService",
+    "LiftCallEquipment",
+    "LiftEquipment",
+    "Line",
+    "LineSection",
+    "LinkSequence",
+    "LocalService",
+    "LocatableSpot",
+    "LostPropertyService",
+    "LuggageLockerEquipment",
+    "LuggageService",
+    "LuggageSpot",
+    "LuggageSpotEquipment",
+    "ManagementAgent",
+    "MeetingPointService",
+    "MobilityService",
+    "MobilityServiceConstraintZone",
+    "MobilityService_Dummy",
+    "ModeOfOperation",
+    "MoneyService",
+    "MonitoredVehicleSharingParkingBay",
+    "NavigationPath",
+    "NavigationPathAssignment",
+    "Network",
+    "NormalDatedVehicleJourney",
+    "Notice",
+    "NoticeAssignmentView",
+    "OnboardSpace",
+    "OnlineService",
+    "OnlineServiceOperator",
+    "OpenTransportMode",
+    "OperatingDay",
+    "OperatingDepartment",
+    "OperationalContext",
+    "Operator",
+    "Organisation",
+    "OrganisationDayType",
+    "OrganisationPart",
+    "OrganisationalUnit",
+    "OtherDeckEntrance",
+    "OtherDeckSpace",
+    "OtherOrganisation",
+    "OtherPlaceEquipment",
+    "Parking",
+    "ParkingArea",
+    "ParkingArea_Dummy",
+    "ParkingBay",
+    "ParkingBayStatus",
+    "ParkingBay_Dummy",
+    "ParkingChargeBand",
+    "ParkingComponent",
+    "ParkingEntranceForVehicles",
+    "ParkingPassengerEntrance",
+    "ParkingPrice",
+    "Parking_Dummy",
+    "PassengerBeaconEquipment",
+    "PassengerBoardingPositionAssignment",
+    "PassengerBoardingPositionAssignment_Dummy",
+    "PassengerEntrance",
+    "PassengerEquipment",
+    "PassengerInformationEquipment",
+    "PassengerSafetyEquipment",
+    "PassengerSpace",
+    "PassengerSpot",
+    "PassengerStopAssignment",
+    "PassengerVehicleSpot",
+    "PersonalModeOfOperation",
+    "Place",
+    "PlaceEquipment",
+    "PlaceLighting",
+    "PlaceSign",
+    "PointOfInterest",
+    "PointOfInterestClassification",
+    "PointOfInterestClassificationHierarchy",
+    "PointOfInterestComponent",
+    "PointOfInterestEntrance",
+    "PointOfInterestSpace",
+    "PointOfInterestVehicleEntrance",
+    "PoolOfVehicles",
+    "PostalAddress",
+    "PoweredTrain",
+    "PreassignedFareProduct",
+    "PriceGroup",
+    "PriceGroup_Dummy",
+    "PriceUnit",
+    "PurposeOfEquipmentProfile",
+    "PurposeOfGrouping",
+    "PurposeOfJourneyPartition",
+    "QualityStructureFactor",
+    "QualityStructureFactorPrice",
+    "Quay",
+    "Quay_Dummy",
+    "QueueingEquipment",
+    "RampEquipment",
+    "RechargingBay",
+    "RechargingStation",
+    "RefuellingEquipment",
+    "ResponsibilitySet",
+    "RetailConsortium",
+    "RetailDevice",
+    "RetailService",
+    "RhythmicalJourneyGroup",
+    "RoadAddress",
+    "RollingStockItem",
+    "RoughSurface",
+    "Route",
+    "Route_Dummy",
+    "RoutingConstraintZone",
+    "RubbishDisposalEquipment",
+    "SaleDiscountRight",
+    "SalesOfferPackage",
+    "SalesOfferPackagePrice",
+    "SanitaryEquipment",
+    "ScheduledOperation",
+    "ScheduledStopPoint",
+    "ScheduledStopPointView",
+    "SeatEquipment",
+    "SeatingEquipment",
+    "Section_Dummy",
+    "SensorEquipment",
+    "SensorEquipment_Dummy",
+    "SeriesConstraint",
+    "SeriesConstraintPrice",
+    "ServiceAccessCode",
+    "ServiceAccessRight",
+    "ServiceJourney",
+    "ServiceJourneyInterchange",
+    "ServiceJourneyPattern",
+    "ServiceJourneyPatternInterchange",
+    "ServiceJourney_Dummy",
+    "ServicePattern",
+    "ServiceSite",
+    "ServicedOrganisation",
+    "ShelterEquipment",
+    "SignEquipment",
+    "SimpleFeature",
+    "SimpleVehicleType",
+    "SingleJourney",
+    "SingleJourneyPath",
+    "Site",
+    "SiteComponent",
+    "SiteElement",
+    "SiteEquipment",
+    "SiteNavigationPath",
+    "SpatialFeature",
+    "SpecialService",
+    "SpotEquipment",
+    "SpotEquipment_Dummy",
+    "SpotSensor",
+    "StaircaseEquipment",
+    "StandardFareTable",
+    "StartStopPointView",
+    "StopArea",
+    "StopAssignment",
+    "StopPlace",
+    "StopPlaceComponent",
+    "StopPlaceEntrance",
+    "StopPlaceSpace",
+    "StopPlaceVehicleEntrance",
+    "StopPlace_Dummy",
+    "Submode",
+    "SupplementProduct",
+    "Tariff",
+    "TariffZone",
+    "TariffZone_Dummy",
+    "TaxiParkingArea",
+    "TaxiRank",
+    "TaxiService",
+    "TaxiStand",
+    "TemplateServiceJourney",
+    "TemplateVehicleJourney",
+    "ThirdPartyProduct",
+    "TicketingService",
+    "TimeDemandType",
+    "TimeIntervalPrice",
+    "TimeStructureFactor",
+    "TimeUnitPrice",
+    "TimingAlgorithmType",
+    "TimingPattern",
+    "TopographicPlace",
+    "TractiveRollingStockItem",
+    "TrailingRollingStockItem",
+    "Train",
+    "TrainBlock",
+    "TrainStopAssignment",
+    "TransportAdministrativeZone",
+    "TransportOrganisation",
+    "TransportOrganisation_Dummy",
+    "TransportType",
+    "TravelAgent",
+    "TravelDocument",
+    "TravelatorEquipment",
+    "TrolleyStandEquipment",
+    "TypeOfAccessRightAssignment",
+    "TypeOfActivation",
+    "TypeOfBatteryChemistry",
+    "TypeOfCodespaceAssignment",
+    "TypeOfConcession",
+    "TypeOfCongestion",
+    "TypeOfCustomerAccount",
+    "TypeOfDeckEntrance",
+    "TypeOfDeckEntranceUsage",
+    "TypeOfDeckSpace",
+    "TypeOfDeliveryVariant",
+    "TypeOfDriverPermit",
+    "TypeOfEntity",
+    "TypeOfEquipment",
+    "TypeOfFacility",
+    "TypeOfFareContract",
+    "TypeOfFareContractEntry",
+    "TypeOfFareProduct",
+    "TypeOfFareStructureElement",
+    "TypeOfFareStructureFactor",
+    "TypeOfFareTable",
+    "TypeOfFeature",
+    "TypeOfFleet",
+    "TypeOfFlexibleService",
+    "TypeOfFrame",
+    "TypeOfJourneyPattern",
+    "TypeOfLine",
+    "TypeOfLink",
+    "TypeOfLinkSequence",
+    "TypeOfLocatableSpot",
+    "TypeOfMachineReadability",
+    "TypeOfMediumAccessDevice",
+    "TypeOfMobilityService",
+    "TypeOfModeOfOperation",
+    "TypeOfNotice",
+    "TypeOfOperation",
+    "TypeOfOrganisation",
+    "TypeOfOrganisationPart",
+    "TypeOfParking",
+    "TypeOfPassengerInformationEquipment",
+    "TypeOfPaymentMethod",
+    "TypeOfPlace",
+    "TypeOfPlug",
+    "TypeOfPoint",
+    "TypeOfPricingRule",
+    "TypeOfProductCategory",
+    "TypeOfProjection",
+    "TypeOfProof",
+    "TypeOfResponsibilityRole",
+    "TypeOfRetailDevice",
+    "TypeOfRollingStock",
+    "TypeOfSalesOfferPackage",
+    "TypeOfSecurityList",
+    "TypeOfService",
+    "TypeOfServiceFeature",
+    "TypeOfTariff",
+    "TypeOfThing",
+    "TypeOfTimeDemandType",
+    "TypeOfTransfer",
+    "TypeOfTravelDocument",
+    "TypeOfUsageParameter",
+    "TypeOfValidity",
+    "TypeOfValue",
+    "TypeOfVersion",
+    "TypeOfWheelchair",
+    "TypeOfZone",
+    "UnpoweredTrain",
+    "UsageDiscountRight",
+    "UsageParameterPrice",
+    "ValidableElementPrice",
+    "ValidityTrigger",
+    "Vehicle",
+    "VehicleChargingEquipment",
+    "VehicleEntrance",
+    "VehicleJourney",
+    "VehicleJourneyStopAssignment",
+    "VehicleJourney_Dummy",
+    "VehicleMeetingPlace",
+    "VehicleMeetingPlace_Dummy",
+    "VehiclePooling",
+    "VehiclePoolingMeetingPlace",
+    "VehiclePoolingParkingArea",
+    "VehiclePoolingParkingBay",
+    "VehiclePoolingService",
+    "VehiclePoolingService_Dummy",
+    "VehicleReleaseEquipment",
+    "VehicleRental",
+    "VehicleRentalService",
+    "VehicleSharing",
+    "VehicleSharingParkingArea",
+    "VehicleSharingParkingBay",
+    "VehicleSharingService",
+    "VehicleStoppingPlace",
+    "VehicleStoppingPosition",
+    "VehicleType",
+    "VehicleTypeStopAssignment",
+    "WaitingEquipment",
+    "WaitingRoomEquipment",
+    "WheelchairVehicleEquipment",
+    "Zone",
+    "typesOfPaymentMethod"
+   ]
+  },
+  {
+   "name": "PropulsionType",
+   "note": "Type of power used. DEPRECATED -v2.0 [In the same place the schema has PropulsionTypes.]",
+   "parents": [
+    "CompoundTrain",
+    "PoweredTrain",
+    "SimpleVehicleType",
+    "Train",
+    "TransportType",
+    "UnpoweredTrain",
+    "VehicleType"
+   ]
+  },
+  {
+   "name": "RequestMethod",
+   "note": "Method to Request Stop in this particular service pattern; if none specified, as as per stop. DEPRECATED: USE BoardingRquestMethod OR AlightingRequestMethod INSTEAD. -v2.0",
+   "parents": [
+    "Call",
+    "DeadRunCall",
+    "MonitoredCall",
+    "OnwardCall",
+    "PreviousCall",
+    "StopPointInJourneyPattern"
+   ]
+  },
+  {
+   "name": "RequestMethodType",
+   "note": "Method of request stop. Default is noneRequired. DEPRECATED: USE BoardingRquestMethod OR AlightingRequestMethod INSTEAD. -v2.0",
+   "parents": [
+    "FareScheduledStopPoint",
+    "ScheduledStopPoint"
+   ]
+  },
+  {
+   "name": "ServiceBookingArrangements",
+   "note": "Booking Arrangements for service. DEPRECATED: use serviceBookingArrangements",
+   "parents": [
+    "CarPoolingService",
+    "ChauffeuredVehicleService",
+    "CommonVehicleService",
+    "MobilityService",
+    "OnlineService",
+    "TaxiService",
+    "VehiclePoolingService",
+    "VehiclePoolingService_Dummy",
+    "VehicleRentalService",
+    "VehicleSharingService"
+   ]
+  },
+  {
+   "name": "SimpleValidityCondition",
+   "note": "OPTIMISATION Simple version of a VALIDITY CONDITION used in order to characterise a given VERSION of a VERSION FRAME. Comprises a simple period.Deprecated.",
+   "parents": null
+  },
+  {
+   "name": "ToJourneyPatternRef",
+   "note": "DEPRECATE: JOURNEY PATTERN that distributes from INTERCHANGE. -v2.0",
+   "parents": [
+    "ServiceJourneyPatternInterchange"
+   ]
+  },
+  {
+   "name": "ToJourneyRef",
+   "note": "DEPRECATE: JOURNEY that distributes from JOURNEY MEETING. -v2.0",
+   "parents": [
+    "JourneyMeeting",
+    "ServiceJourneyInterchange"
+   ]
+  },
+  {
+   "name": "ToPointInJourneyPatternRef",
+   "note": "DEPRECATE: POINT IN JOURNEY PATTERN of distributor journey JOURNEY PATTERN. -v2.0",
+   "parents": [
+    "JourneyMeeting"
+   ]
+  },
+  {
+   "name": "TrainElement",
+   "note": "According to Transmodel 6.2 This shoud really be called TRAIN ELEMENT TYPE and be abstract . Use as concrete element DEPRECATED - use more specific TRAILING ELEMENT TYPE or TRACTIVE ELEMENT TYPE subtypes, Shoul dbe renmaed and removed in V3.0",
+   "parents": null
+  },
+  {
+   "name": "TrainElementRef",
+   "note": "DEPRECATED: renamed to TRAIN ELEMENT TYPE. -v2.0",
+   "parents": null
+  },
+  {
+   "name": "TrainStopAssignment",
+   "note": "DEPRECATED - Use PASSENGER BOARDING POSITION ASSIGNMENT.",
+   "parents": null
+  },
+  {
+   "name": "TrainStopAssignmentRef",
+   "note": "DEPRECATED - Use PASSENGER BOARDING POSITION ASSIGNMENT.",
+   "parents": null
+  },
+  {
+   "name": "TripLegRef",
+   "note": "Reference to a PT RIDE LEG. DEPRECATED Use PtRideLeg instead. v2.0",
+   "parents": null
+  },
+  {
+   "name": "TypeOfFuel",
+   "note": "The type of fuel used by a vehicle of the type. DEPRECATED NAME 1.2.2. Use FuelType. -v2.0",
+   "parents": [
+    "CompoundTrain",
+    "PoweredTrain",
+    "SimpleVehicleType",
+    "Train",
+    "TransportType",
+    "UnpoweredTrain",
+    "VehicleType"
+   ]
+  },
+  {
+   "name": "TypeOfProofRef",
+   "note": "DEPRECATED. Use typesOfProofAcceptedRef. -V2.0",
+   "parents": [
+    "validityParameters"
+   ]
+  },
+  {
+   "name": "TypeOfVersion",
+   "note": "DEPRECATED: A classification of the VERSIONs. -v2.0",
+   "parents": null
+  },
+  {
+   "name": "UicOperatingPeriod",
+   "note": "** DEPRECATED ** not to be used - left available only to avoid breaking compatibility with old rail datasets -v2.0",
+   "parents": [
+    "DatedServiceJourney",
+    "DatedSpecialService",
+    "DatedVehicleJourney",
+    "NormalDatedVehicleJourney"
+   ]
+  },
+  {
+   "name": "VehicleModes",
+   "note": "PUBLIC TRANPORT MODEs to which ACCESS RIGHTs apply. DEPRECATED - keep for backwards compatibility. -v1.2.2",
+   "parents": [
+    "validityParameters"
+   ]
+  },
+  {
+   "name": "Version",
+   "note": "DEPRECATED: A group of operational data instances which share the same VALIDITY CONDITIONs. A VERSION belongs to a unique VERSION FRAME and is characterized by a unique TYPE OF VERSION. E.g. NETWORK VERSION for Line 12 starting from 2000-01-01. -v2.0",
+   "parents": null
+  },
+  {
+   "name": "WheelchairVehicleEquipmentRef",
+   "note": "DEPRECATED -v2.0",
+   "parents": null
+  },
+  {
+   "name": "WheelchairVehicleRef",
+   "note": "Reference to a WHEELCHAIR VEHICLE EQUIPMENT. DEPRECATED -v2.0",
+   "parents": null
+  },
+  {
+   "name": "members",
+   "note": "[DEPRECATED: renamed to PointsOnSection - included for backwards comaptibilty - use PointsOnSection instead Ordered collection of POINTS used in the COMMON SECTION.",
+   "parents": [
+    "CommonSection",
+    "LineSection"
+   ]
+  },
+  {
+   "name": "reverseMembers",
+   "note": "DEPRECATED - use reversePoibtsOnSection instead Reverse direction ordered sequence of POINTS Used in the COMMON SECTION.",
+   "parents": [
+    "LineSection"
+   ]
+  },
+  {
+   "name": "trainElements",
+   "note": "Train elements to which SCHEDULED STOP POINT is to be assigned. DEPRECATED -v2.0",
+   "parents": [
+    "DynamicStopAssignment",
+    "PassengerStopAssignment",
+    "VehicleJourneyStopAssignment"
+   ]
+  },
+  {
+   "name": "typesOfProofRequiredRef",
+   "note": "Types of document required as proof of identify. DEPRECATED. Use typesOfProofAcceptedRef. -V2.0",
+   "parents": [
+    "UserProfile",
+    "VehiclePoolerProfile"
+   ]
+  },
+  {
+   "name": "versions",
+   "note": "DEPRECATED: Formal definitions of VERSIONs included in frame. -v2.0",
+   "parents": [
+    "CommonFrame",
+    "CompositeFrame",
+    "DriverScheduleFrame",
+    "FareFrame",
+    "FarePriceFrame",
+    "GeneralFrame",
+    "InfrastructureFrame",
+    "MobilityJourneyFrame",
+    "MobilityServiceFrame",
+    "ResourceFrame",
+    "SalesTransactionFrame",
+    "ServiceCalendarFrame",
+    "ServiceFrame",
+    "SiteFrame",
+    "TimetableFrame",
+    "VehicleScheduleFrame",
+    "VersionFrame"
+   ]
+  }
+ ],
+ "netex_version": "2.0",
+ "order": "The order attribute goes in NeTEx 2.0: the order in the file counts.",
+ "values": {
+  "AllVehicleModes": [
+   [
+    "intercityRail",
+    "DEPRECATED. Use mode rail with RailSubmode longDistance."
+   ],
+   [
+    "urbanRail",
+    "DEPRECATED. Use mode metro with MetroSubmode urbanRail (or in some few cases rail with RailSubmode local)."
+   ]
+  ],
+  "ChargingMomentType": [
+   [
+    "onStarThenAdjustAtEndOfFareDay",
+    "DEPRECATED TYPO. -v1.2.2"
+   ]
+  ],
+  "CheckConstraintProcess": [
+   [
+    "checkout",
+    "DEPRECATED"
+   ]
+  ],
+  "CheckProcess": [
+   [
+    "checkout",
+    "DEPRECATED"
+   ]
+  ],
+  "ConnectingVehicleModes": [
+   [
+    "intercityRail",
+    "DEPRECATED. Use mode rail with RailSubmode longDistance."
+   ],
+   [
+    "urbanRail",
+    "DEPRECATED. Use mode metro with MetroSubmode urbanRail (or in some few cases rail with RailSubmode local)."
+   ]
+  ],
+  "Covered": [
+   [
+    "false",
+    "Value to be used, if covered is used as a \"boolean\". Equals outdoors. Deprecated. -v2.0"
+   ],
+   [
+    "true",
+    "Value to be used, if covered is used as a \"boolean\". Equals covered. Deprecated. -v2.0"
+   ]
+  ],
+  "DaysOfWeek": [
+   [
+    "Weekdays",
+    "In western countries means Monday to Friday. A better way to model this is with a Name or Description on a parent element such as AvailabilityCondition. DEPRECATED -v2.0"
+   ],
+   [
+    "Weekend",
+    "In western countries means Saturday and Sunday. A better way to model this is with a Name or Description on a parent element such as AvailabilityCondition. DEPRECATED -v2.0"
+   ]
+  ],
+  "DefaultMode": [
+   [
+    "intercityRail",
+    "DEPRECATED. Use mode rail with RailSubmode longDistance."
+   ],
+   [
+    "urbanRail",
+    "DEPRECATED. Use mode metro with MetroSubmode urbanRail (or in some few cases rail with RailSubmode local)."
+   ]
+  ],
+  "FromMode": [
+   [
+    "intercityRail",
+    "DEPRECATED. Use mode rail with RailSubmode longDistance."
+   ],
+   [
+    "urbanRail",
+    "DEPRECATED. Use mode metro with MetroSubmode urbanRail (or in some few cases rail with RailSubmode local)."
+   ]
+  ],
+  "MetroSubmode": [
+   [
+    "tube",
+    "DEPRECATED. Use metro"
+   ]
+  ],
+  "Mode": [
+   [
+    "intercityRail",
+    "DEPRECATED. Use mode rail with RailSubmode longDistance."
+   ],
+   [
+    "urbanRail",
+    "DEPRECATED. Use mode metro with MetroSubmode urbanRail (or in some few cases rail with RailSubmode local)."
+   ]
+  ],
+  "NameType": [
+   [
+    "translation",
+    "Deprecated in v2.0 for AlternativeName. Use MultiligualString directly with Text subelements."
+   ]
+  ],
+  "OccupancyLevel": [
+   [
+    "seatsAvailable",
+    "(SIRI 2.1) deprecated - use a more specific value"
+   ],
+   [
+    "standingAvailable",
+    "(SIRI 2.1) deprecated - use a more specific value"
+   ]
+  ],
+  "OtherTransportModes": [
+   [
+    "intercityRail",
+    "DEPRECATED. Use mode rail with RailSubmode longDistance."
+   ],
+   [
+    "urbanRail",
+    "DEPRECATED. Use mode metro with MetroSubmode urbanRail (or in some few cases rail with RailSubmode local)."
+   ]
+  ],
+  "ParkingLayout": [
+   [
+    "cycleHire",
+    "DEPRECATED - use onPavement instead. -v1.2.2"
+   ]
+  ],
+  "PowerCouplingType": [
+   [
+    "pantographAbove",
+    "DEPRECATED. Will be panthograph. -v2.0"
+   ]
+  ],
+  "PrimaryMode": [
+   [
+    "intercityRail",
+    "DEPRECATED. Use mode rail with RailSubmode longDistance. -v2.0"
+   ],
+   [
+    "urbanRail",
+    "DEPRECATED. Use mode metro with MetroSubmode urbanRail (or in some few cases rail with RailSubmode local). -v2.0"
+   ]
+  ],
+  "RequiresNightsAway": [
+   [
+    "Weekdays",
+    "In western countries means Monday to Friday. A better way to model this is with a Name or Description on a parent element such as AvailabilityCondition. DEPRECATED -v2.0"
+   ],
+   [
+    "Weekend",
+    "In western countries means Saturday and Sunday. A better way to model this is with a Name or Description on a parent element such as AvailabilityCondition. DEPRECATED -v2.0"
+   ]
+  ],
+  "ToMode": [
+   [
+    "intercityRail",
+    "DEPRECATED. Use mode rail with RailSubmode longDistance."
+   ],
+   [
+    "urbanRail",
+    "DEPRECATED. Use mode metro with MetroSubmode urbanRail (or in some few cases rail with RailSubmode local)."
+   ]
+  ],
+  "TransportMode": [
+   [
+    "intercityRail",
+    "DEPRECATED. Use mode rail with RailSubmode longDistance. -v2.0"
+   ],
+   [
+    "urbanRail",
+    "DEPRECATED. Use mode metro with MetroSubmode urbanRail (or in some few cases rail with RailSubmode local). -v2.0"
+   ]
+  ],
+  "TransportModes": [
+   [
+    "intercityRail",
+    "DEPRECATED. Use mode rail with RailSubmode longDistance. -v2.0"
+   ],
+   [
+    "urbanRail",
+    "DEPRECATED. Use mode metro with MetroSubmode urbanRail (or in some few cases rail with RailSubmode local). -v2.0"
+   ]
+  ],
+  "VehicleMode": [
+   [
+    "intercityRail",
+    "DEPRECATED. Use mode rail with RailSubmode longDistance."
+   ],
+   [
+    "urbanRail",
+    "DEPRECATED. Use mode metro with MetroSubmode urbanRail (or in some few cases rail with RailSubmode local)."
+   ]
+  ],
+  "VehicleModes": [
+   [
+    "intercityRail",
+    "DEPRECATED. Use mode rail with RailSubmode longDistance."
+   ],
+   [
+    "urbanRail",
+    "DEPRECATED. Use mode metro with MetroSubmode urbanRail (or in some few cases rail with RailSubmode local)."
+   ]
+  ]
+ }
+}

@@ -8,7 +8,7 @@ Fast validator for Dutch NeTEx deliveries against the **NeTEx-NL 9.4.0.2** profi
 data owner, linking every finding back to the file it came from and every rule to the paragraph
 of the BISON specification that states it, for the profile version that delivery declares.
 
-It validates in two layers:
+It validates in three layers:
 
 1. **XML Schema**: the **official CEN NeTEx schema, version 2.0**, structure and its own
    key/keyref constraints (`--xsd-kind constraints`, the default). Deliveries declare
@@ -19,9 +19,15 @@ It validates in two layers:
    `netex_nl_validator/schemas/SOURCES.txt`.
 2. **Profile rules**: all 151 numbered `q <Profile>.<Frame>.<Element>.<Letter>` rule ids across the
    DRG, FLEX and VEH specs (many are shared between profiles), plus the "… is verplicht"
-   cardinalities from the bundled Schematron. That comes to 131 check functions, implemented
+   cardinalities from the bundled Schematron. That comes to 145 check functions, implemented
    natively in Python rather than by running the Schematron (see
    [Why not run the Schematron?](#why-not-run-the-schematron)).
+3. **Deprecations in the NeTEx schema** (`Netex.Verouderd.*`, 95 rules). The schema of layer 1 says
+   of a number of its own elements, attributes and enumeration values that they are on the way out
+   -- "DEPRECATED - use privateCodes. -v2.0" -- but says it in its documentation, so layer 1
+   accepts them without a word. These rules say it, as warnings, which keeps them out of the
+   score: a delivery using one is valid today and will need changing. See [What the NeTEx schema
+   deprecates](#what-the-netex-schema-deprecates).
 
 Violations are **aggregated per rule per file**: you get a count and a list of example locations
 (line number and element id) instead of a million-line log. The counts are always complete;
@@ -260,6 +266,58 @@ and several are ambiguous. These are the choices made here:
 * The `DisplayTextLength` reference accepts both `NL:BISON:` and the older `BISON:` form, because
   the spec's own examples use both.
 
+## What the NeTEx schema deprecates
+
+The NeTEx 2.0 schema has no machine-readable flag for a deprecation: it writes it in the
+documentation of an element, attribute, type or enumeration value — `DEPRECATED - use privateCodes
+-v2.0` — or only with `-v2.0`, which is how every `order` attribute is marked.
+`tools/netex_deprecated.py` reads those notes out of the bundled schema into
+`netex_nl_validator/netexdeprecated.json`, and `rules/deprecated.py` turns that into one rule per
+item, so each gets its own page in the report and `--rule` can single it out:
+
+| rule | what it reports |
+|---|---|
+| `Netex.Verouderd.<Element>` | an element the schema deprecates, in the places it deprecates it |
+| `Netex.Verouderd.Waarde.<Element>` | an element holding an enumeration value the schema deprecates |
+| `Netex.Verouderd.order` | the `order` attribute, which goes in NeTEx 2.0 |
+
+Together they cover 71 elements, 39 deprecated values across 23 elements, and the attribute. The
+message quotes the schema's own note, in English, as the schema wrote it; there is no judgement of
+our own in this layer, which is why the list is generated rather than maintained.
+
+Three things follow from how the schema states it, and they are choices:
+
+* **Warnings, and so outside the score.** Using a deprecated element breaks nothing today, and the
+  NL profile itself still prescribes several of them: `FuelType` is among the children the profile
+  makes mandatory on a `VehicleType` (`ResourceFrame.VehicleType` cardinalities), and `order` is
+  what a journey pattern's points are read in order by. A score that punished a delivery for
+  following the profile would be measuring the wrong thing.
+* **Where the schema deprecates it, not everywhere.** The same element name occurs in many places
+  in the schema and only some of them carry the note, so each rule also knows the parent elements
+  it applies under: `BookingArrangements` is deprecated under a `Call`, not under a
+  `FlexibleLine`. For 21 elements the schema deprecates the type itself, and those are reported
+  wherever they stand.
+* **Against every delivery, whatever version it declares.** The upstream Schematron scopes these
+  rules to profile 9.4.1, which is the version that moves to NeTEx 2.0. This validator checks every
+  delivery against NeTEx 2.0 already, for the reasons in layer 1 above, so the schema in force is
+  the same one whatever the delivery declares — and a producer on 9.3.0 has more use for the
+  warning than one who has already migrated, not less.
+
+The rules do not link to a BISON paragraph, and the report labels them **NeTEx-regel** rather than
+*profielregel* or *OpenOV-regel*: no BISON specification states them, and they are not ours either.
+That is the same standard the **NeTEx 2.0** layer validates against — its notes rather than its
+constraints.
+
+Regenerate the list after bundling a different NeTEx schema:
+
+```bash
+uv run python tools/netex_deprecated.py 2.0
+```
+
+The rule list is ported from `cen_verouderd.py` in
+[Reizen-door-Zeeland/netex-validator](https://github.com/Reizen-door-Zeeland/netex-validator),
+which generates the equivalent Schematron; the element, parent and value sets match it exactly.
+
 ## Why not run the Schematron?
 
 `specs/netex-nl-schematron-v9.4.0RC.zip` is a release candidate, and running it literally gives
@@ -321,12 +379,16 @@ netex_nl_validator/
   globalids.py      cross-file id uniqueness (on-disk SQLite)
   specindex.py      rule -> specification paragraph, per profile version
   specindex.json    that index, built from specs/ by tools/spec_index.py
+  netexdeprecated.json  what the NeTEx schema marks as deprecated, built from schemas/netex/
+                    by tools/netex_deprecated.py
   htmlreport.py     the report site: scores per data owner, one page per document and
                     one per finding class, listing the files it affects and every
                     finding of that class the run kept
   rules/            profile rules, one module per frame group
+  rules/deprecated.py  one rule per item the NeTEx schema deprecates, from netexdeprecated.json
   schemas/netex/    official CEN NeTEx schema (1.1, 1.2) -- the default XSD layer
 tools/spec_index.py builds specindex.json from the PDFs in specs/ (needs pdftotext)
+tools/netex_deprecated.py  builds netexdeprecated.json from the bundled NeTEx schema
 tests/              a conformant sample delivery + mutation tests that must trigger specific rules
 Dockerfile          nightly container (python:3.13-slim, no build toolchain needed)
 docker/entrypoint.sh  "schedule" (waits for RUN_AT) or "once"

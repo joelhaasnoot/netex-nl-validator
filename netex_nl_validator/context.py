@@ -328,6 +328,10 @@ class FrameContext:
             self.by_tag[el.tag[len(N):]].append(el)
         self._id_maps: dict[str, dict[str, etree._Element]] = {}
         self._with_id = self._with_ref = self._with_rs = None
+        # Scratch space for a scan that several rules share, so the frame is walked once for all
+        # of them: rules/deprecated.py registers one rule per deprecated item and they all read
+        # the same pass. Keyed by whatever the rule module calls it.
+        self.memo: dict[str, object] = {}
         self.location_system = text(cf, f"{N}FrameDefaults/{N}DefaultLocationSystem")
         tof = cf.find(N + "TypeOfFrameRef")
         self.declared_version = tof.get("version") if tof is not None else None
