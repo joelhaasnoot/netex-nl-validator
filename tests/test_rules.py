@@ -11,11 +11,12 @@ from pathlib import Path
 
 import pytest
 
+from netex_nl_validator import reference
 from netex_nl_validator.loader import delivery_key
 from netex_nl_validator.rules import NETEX
 from netex_nl_validator.validate import Options, validate_path
 
-from .conftest import FROM, TO, VALID_DRG, _d, run, variant
+from .conftest import CENTRAL_IDS, FROM, TO, VALID_DRG, _d, run, variant
 
 # hoofdstuk 9.1 applied to the fixture: NeTEx_<domein>_<partitie>_<pubdatum>_<ingangsdatum>,
 # with the dates VALID_DRG actually carries (PublicationTimestamp 2026-01-01, validity FROM).
@@ -1314,3 +1315,41 @@ def test_netex_deprecation_data_belongs_to_the_bundled_schema():
     assert deprecated.PARENTS["PathLink"] is None          # deprecated wherever it stands
     assert "Weekdays" in deprecated.VALUES["DaysOfWeek"]
     assert deprecated.ORDER_NOTE
+
+
+def _vehicle_schedule(*blocks: tuple[str, list[str]]) -> str:
+    """VALID_DRG with a VehicleScheduleFrame holding `blocks`, each (code, [journey idents])."""
+    body = "".join(f"""
+            <Block id="NL:TST:Block:{code}" version="1">
+              <privateCodes><PrivateCode type="BlockCode">{code}</PrivateCode></privateCodes>
+              <Name>Omloop {code}</Name>
+              <VehicleTypeRef version="1" ref="NL:TST:VehicleType:BUS"/>
+              <journeys>{"".join(f'<ServiceJourneyRef version="1" ref="NL:TST:ServiceJourney:{j}"/>'
+                                 for j in journeys)}</journeys>
+            </Block>""" for code, journeys in blocks)
+    frame = f"""
+        <VehicleScheduleFrame id="NL:TST:VehicleScheduleFrame:1" version="1">
+          <TypeOfFrameRef ref="NL:BISON:TypeOfFrame:NL_TT_VEHICLE" version="9.4.0"/>
+          <blocks>{body}
+          </blocks>
+        </VehicleScheduleFrame>
+      </frames>"""
+    return VALID_DRG.replace("</frames>", frame)
+
+
+def test_a_journey_in_two_blocks_is_a_warning():
+    """Block.C is a warning until the rule is narrowed to one Block per operating day.
+
+    A journey that runs on many days may be in a different Block on each, which is why the
+    ServiceJourney no longer carries a BlockRef. The rule as written cannot tell those days apart.
+    """
+    # The vehicle frame type is BISON's, like the other frame types; the fixture uses none.
+    reference.set_reference_data(CENTRAL_IDS | {"NL:BISON:TypeOfFrame:NL_TT_VEHICLE"})
+    rule = "DRG.VehicleScheduleFrame.Block.C"
+    clean = run(_vehicle_schedule(("1", ["1"]), ("2", ["2"])))
+    assert rules_hit(clean) == set(), {k: r.samples for k, r in clean.results.items()}
+
+    shared = run(_vehicle_schedule(("1", ["1", "2"]), ("2", ["2"])))
+    assert rules_hit(shared) == {rule}
+    assert shared.results[rule].severity == "warning"
+    assert shared.errors == 0
