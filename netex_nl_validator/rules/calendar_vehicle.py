@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import Counter
 
 from ..context import DRG, N, FrameContext, private_codes
+from ..model import WARNING
 from . import rule
 from .service import _require
 
@@ -57,8 +58,15 @@ def block_unique(ctx: FrameContext, report):
                 report(b, f"Rit {j} komt {n}× voor in Block {b.get('id')}")
 
 
-@rule("VehicleScheduleFrame.Block.C", "Een rit komt in slechts één Block voor", {DRG})
+@rule("VehicleScheduleFrame.Block.C", "Een rit komt in slechts één Block voor", {DRG}, WARNING)
 def block_exclusive(ctx: FrameContext, report):
+    """A warning for now, not an error: the rule as written is stricter than intended.
+
+    A ServiceJourney no longer carries a BlockRef so that one journey can run on many operating
+    days, and on different days it can be in a different Block. Only a journey in two Blocks on
+    the same operating day is the mistake. Until the rule says so, a journey in two Blocks is
+    reported, but it does not fail the delivery.
+    """
     owner: dict[str, str] = {}
     for b in ctx.all("Block"):
         for j in set(_block_journeys(b)):
